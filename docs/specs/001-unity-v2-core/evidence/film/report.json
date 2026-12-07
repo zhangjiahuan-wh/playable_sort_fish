@@ -1,0 +1,168 @@
+{
+  "date": "2026-12-07T09:37:26.835Z",
+  "states": [
+    {
+      "name": "01-inside",
+      "point": {
+        "x": 0,
+        "y": 430
+      },
+      "phase": "inside",
+      "owner": 1,
+      "small": 0,
+      "actors": 1,
+      "film": [
+        "satellite"
+      ],
+      "blend": 30
+    },
+    {
+      "name": "02-extracting",
+      "point": {
+        "x": 0,
+        "y": 271
+      },
+      "phase": "extracting",
+      "owner": 1,
+      "small": 0,
+      "actors": 1,
+      "film": [
+        "satellite"
+      ],
+      "blend": 30
+    },
+    {
+      "name": "03-neck-thin",
+      "point": {
+        "x": 0,
+        "y": 216
+      },
+      "phase": "extracting",
+      "owner": 1,
+      "small": 0,
+      "actors": 1,
+      "film": [
+        "satellite"
+      ],
+      "blend": 11.701900139975598
+    },
+    {
+      "name": "04-separated",
+      "point": {
+        "x": 0,
+        "y": 176
+      },
+      "phase": "separate",
+      "owner": -1,
+      "small": 1,
+      "actors": 0,
+      "film": [],
+      "blend": 0
+    },
+    {
+      "name": "05-entry-compression",
+      "point": {
+        "x": 0,
+        "y": 266
+      },
+      "phase": "compressing",
+      "owner": -1,
+      "small": 1,
+      "actors": 1,
+      "film": [
+        "dent"
+      ],
+      "blend": 0
+    },
+    {
+      "name": "06-reentered",
+      "point": {
+        "x": 0,
+        "y": 301
+      },
+      "phase": "inside",
+      "owner": 1,
+      "small": 0,
+      "actors": 1,
+      "film": [
+        "satellite"
+      ],
+      "blend": 30
+    },
+    {
+      "name": "07-extraction-again",
+      "point": {
+        "x": 0,
+        "y": 256
+      },
+      "phase": "extracting",
+      "owner": 1,
+      "small": 0,
+      "actors": 1,
+      "film": [
+        "satellite"
+      ],
+      "blend": 26.646243246313503
+    },
+    {
+      "name": "08-return-compression",
+      "point": {
+        "x": 0,
+        "y": 261
+      },
+      "phase": "compressing",
+      "owner": -1,
+      "small": 1,
+      "actors": 1,
+      "film": [
+        "dent"
+      ],
+      "blend": 0
+    },
+    {
+      "name": "09-neighbour-contact",
+      "point": {
+        "x": -160,
+        "y": 450
+      },
+      "phase": "extracting",
+      "owner": 1,
+      "small": 0,
+      "actors": 1,
+      "film": [
+        "satellite"
+      ],
+      "blend": 30
+    }
+  ],
+  "dense": [
+    {
+      "actors": 6,
+      "neighbours": 0
+    },
+    {
+      "actors": 6,
+      "neighbours": 0
+    },
+    {
+      "actors": 6,
+      "neighbours": 0
+    },
+    {
+      "actors": 6,
+      "neighbours": 0
+    },
+    {
+      "actors": 6,
+      "neighbours": 0
+    },
+    {
+      "actors": 6,
+      "neighbours": 0
+    }
+  ],
+  "errors": [],
+  "creator": "3.8.7",
+  "pointer": "actual browser mouse",
+  "htmlExported": false
+}

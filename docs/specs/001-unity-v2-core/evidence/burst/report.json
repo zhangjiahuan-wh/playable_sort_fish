@@ -1,0 +1,446 @@
+{
+  "date": "2026-12-07T10:30:08.116Z",
+  "boundaries": [
+    {
+      "time": 0.09999999999999999,
+      "systems": [
+        {
+          "name": "pp",
+          "bursts": [
+            0
+          ],
+          "maxBursts": 1,
+          "alive": 7
+        },
+        {
+          "name": "posui",
+          "bursts": [],
+          "maxBursts": 1,
+          "alive": 0
+        },
+        {
+          "name": "glow",
+          "bursts": [
+            0
+          ],
+          "maxBursts": 1,
+          "alive": 1
+        },
+        {
+          "name": "da",
+          "bursts": [
+            0
+          ],
+          "maxBursts": 1,
+          "alive": 1
+        },
+        {
+          "name": "circle",
+          "bursts": [],
+          "maxBursts": 1,
+          "alive": 0
+        }
+      ]
+    },
+    {
+      "time": 0.3,
+      "systems": [
+        {
+          "name": "pp",
+          "bursts": [
+            0
+          ],
+          "maxBursts": 1,
+          "alive": 0
+        },
+        {
+          "name": "posui",
+          "bursts": [],
+          "maxBursts": 1,
+          "alive": 6
+        },
+        {
+          "name": "glow",
+          "bursts": [
+            0
+          ],
+          "maxBursts": 1,
+          "alive": 0
+        },
+        {
+          "name": "da",
+          "bursts": [
+            0
+          ],
+          "maxBursts": 1,
+          "alive": 0
+        },
+        {
+          "name": "circle",
+          "bursts": [
+            0
+          ],
+          "maxBursts": 1,
+          "alive": 12
+        }
+      ]
+    },
+    {
+      "time": 0.49999999999999994,
+      "systems": [
+        {
+          "name": "pp",
+          "bursts": [
+            0
+          ],
+          "maxBursts": 1,
+          "alive": 0
+        },
+        {
+          "name": "posui",
+          "bursts": [],
+          "maxBursts": 1,
+          "alive": 0
+        },
+        {
+          "name": "glow",
+          "bursts": [
+            0
+          ],
+          "maxBursts": 1,
+          "alive": 0
+        },
+        {
+          "name": "da",
+          "bursts": [
+            0
+          ],
+          "maxBursts": 1,
+          "alive": 0
+        },
+        {
+          "name": "circle",
+          "bursts": [
+            0
+          ],
+          "maxBursts": 1,
+          "alive": 0
+        }
+      ]
+    },
+    {
+      "time": 0.625,
+      "systems": [
+        {
+          "name": "pp",
+          "bursts": [
+            0
+          ],
+          "maxBursts": 1,
+          "alive": 0
+        },
+        {
+          "name": "posui",
+          "bursts": [],
+          "maxBursts": 1,
+          "alive": 0
+        },
+        {
+          "name": "glow",
+          "bursts": [
+            0
+          ],
+          "maxBursts": 1,
+          "alive": 0
+        },
+        {
+          "name": "da",
+          "bursts": [
+            0
+          ],
+          "maxBursts": 1,
+          "alive": 0
+        },
+        {
+          "name": "circle",
+          "bursts": [
+            0
+          ],
+          "maxBursts": 1,
+          "alive": 0
+        }
+      ]
+    },
+    {
+      "time": 1.050000000000001,
+      "systems": [
+        {
+          "name": "pp",
+          "bursts": [
+            0
+          ],
+          "maxBursts": 1,
+          "alive": 0
+        },
+        {
+          "name": "posui",
+          "bursts": [],
+          "maxBursts": 1,
+          "alive": 0
+        },
+        {
+          "name": "glow",
+          "bursts": [
+            0
+          ],
+          "maxBursts": 1,
+          "alive": 0
+        },
+        {
+          "name": "da",
+          "bursts": [
+            0
+          ],
+          "maxBursts": 1,
+          "alive": 0
+        },
+        {
+          "name": "circle",
+          "bursts": [
+            0
+          ],
+          "maxBursts": 1,
+          "alive": 0
+        }
+      ]
+    },
+    {
+      "time": 2.199999999999997,
+      "systems": [
+        {
+          "name": "pp",
+          "bursts": [
+            0
+          ],
+          "maxBursts": 1,
+          "alive": 0
+        },
+        {
+          "name": "posui",
+          "bursts": [],
+          "maxBursts": 1,
+          "alive": 0
+        },
+        {
+          "name": "glow",
+          "bursts": [
+            0
+          ],
+          "maxBursts": 1,
+          "alive": 0
+        },
+        {
+          "name": "da",
+          "bursts": [
+            0
+          ],
+          "maxBursts": 1,
+          "alive": 0
+        },
+        {
+          "name": "circle",
+          "bursts": [
+            0
+          ],
+          "maxBursts": 1,
+          "alive": 1
+        }
+      ]
+    },
+    {
+      "time": 2.5999999999999974,
+      "systems": [
+        {
+          "name": "pp",
+          "bursts": [
+            0
+          ],
+          "maxBursts": 1,
+          "alive": 0
+        },
+        {
+          "name": "posui",
+          "bursts": [],
+          "maxBursts": 1,
+          "alive": 0
+        },
+        {
+          "name": "glow",
+          "bursts": [
+            0
+          ],
+          "maxBursts": 1,
+          "alive": 0
+        },
+        {
+          "name": "da",
+          "bursts": [
+            0
+          ],
+          "maxBursts": 1,
+          "alive": 0
+        },
+        {
+          "name": "circle",
+          "bursts": [
+            0
+          ],
+          "maxBursts": 1,
+          "alive": 0
+        }
+      ]
+    }
+  ],
+  "timeline": {
+    "before": {
+      "elapsed": 0.39,
+      "effects": 0,
+      "film": true
+    },
+    "after": {
+      "elapsed": 0.41000000000000003,
+      "effects": 1,
+      "film": false,
+      "refilled": false
+    },
+    "hideTime": 0.40000003576278687,
+    "boomScale": 0.9625,
+    "breakScale": 1.078,
+    "particleScale": 96.25,
+    "boomFps": 60,
+    "breakFps": 60,
+    "boomAnimation": "start",
+    "breakAnimation": "low",
+    "scoreAtBreak": 0,
+    "order": true,
+    "layers": [
+      "Unity.GamePlayBg",
+      "OceanCurrents",
+      "Unity.BurstEffects",
+      "RearFish",
+      "DistanceFilm",
+      "FrontFish",
+      "MovingFish",
+      "Unity.MergeEffects",
+      "BoardPreview (Scene only)",
+      "UIGameLevelView",
+      "EffectsCatalog (enable a child to preview)",
+      "Text"
+    ],
+    "burstParents": [
+      "Unity.BurstEffects",
+      "Unity.BurstEffects"
+    ]
+  },
+  "checkpoints": [
+    {
+      "time": 0,
+      "refilled": false,
+      "reveal": 0,
+      "breakActive": true,
+      "boomActive": true,
+      "effects": 1,
+      "da": 0
+    },
+    {
+      "time": 0.05,
+      "refilled": false,
+      "reveal": 0,
+      "breakActive": true,
+      "boomActive": true,
+      "effects": 1,
+      "da": 1
+    },
+    {
+      "time": 0.15,
+      "refilled": true,
+      "reveal": 0.8066667342185974,
+      "breakActive": true,
+      "boomActive": true,
+      "effects": 1,
+      "da": 1
+    },
+    {
+      "time": 0.3,
+      "refilled": true,
+      "reveal": 0.6566667342185972,
+      "breakActive": true,
+      "boomActive": true,
+      "effects": 1,
+      "da": 0
+    },
+    {
+      "time": 0.5,
+      "refilled": true,
+      "reveal": 0.45666673421859716,
+      "breakActive": true,
+      "boomActive": true,
+      "effects": 1,
+      "da": 0
+    },
+    {
+      "time": 0.625,
+      "refilled": true,
+      "reveal": 0.3316667342185972,
+      "breakActive": true,
+      "boomActive": true,
+      "effects": 1,
+      "da": 0
+    },
+    {
+      "time": 0.7,
+      "refilled": true,
+      "reveal": 0.25666673421859726,
+      "breakActive": false,
+      "boomActive": true,
+      "effects": 1,
+      "da": 0
+    },
+    {
+      "time": 1,
+      "refilled": true,
+      "reveal": 0,
+      "breakActive": false,
+      "boomActive": false,
+      "effects": 0,
+      "da": 0
+    }
+  ],
+  "gpu": [
+    {
+      "fill": 1,
+      "expected": [
+        0.2866196078431372,
+        0.2866196078431372,
+        0.2866196078431372,
+        0.2866196078431372,
+        0.04768627450980392,
+        0.04768627450980392,
+        0.04768627450980392,
+        0.04768627450980392
+      ],
+      "actual": [
+        0.2866196036338806,
+        0.2866196036338806,
+        0.2866196036338806,
+        0.2866196036338806,
+        0.04768627509474754,
+        0.04768627509474754,
+        0.04768627509474754,
+        0.04768627509474754
+      ]
+    }
+  ],
+  "errors": [],
+  "htmlExported": false
+}

@@ -1,0 +1,172 @@
+{
+  "date": "2026-12-07T11:02:27.922Z",
+  "sourcePrefab": "Vfx/Prefab/Vfx_FlowPath.prefab",
+  "references": {
+    "motion": 8,
+    "appearance": 11.3,
+    "worldUnitsPerPixel": 0.009259259259259259,
+    "segments": 12
+  },
+  "widths": [
+    {
+      "index": 0,
+      "radius": 154,
+      "min": 365.5885464000001,
+      "max": 385.87374471977097,
+      "previousConstantWidth": 462,
+      "worldLength": 15.115513063906713
+    },
+    {
+      "index": 1,
+      "radius": 68,
+      "min": 161.42870879999992,
+      "max": 170.3926164746823,
+      "previousConstantWidth": 204,
+      "worldLength": 14.100393102925366
+    }
+  ],
+  "rates": [
+    {
+      "initial": {
+        "clock": 0,
+        "flow": 86.19342891484412,
+        "move": 45.61852637111443,
+        "phaseOffset": 86.19342891484412
+      },
+      "normal": {
+        "clock": 1,
+        "flow": 86.84342891484413,
+        "move": 45.962543803934274,
+        "phaseOffset": 86.19342891484412
+      },
+      "changed": {
+        "clock": 1,
+        "flow": 86.84342891484413,
+        "move": 45.962543803934274,
+        "phaseOffset": 86.19342891484412
+      },
+      "doubled": {
+        "clock": 1.5,
+        "flow": 87.49342891484413,
+        "move": 46.30656123675412,
+        "phaseOffset": 86.19342891484412
+      },
+      "stopped": {
+        "clock": 2.25,
+        "flow": 87.49342891484413,
+        "move": 46.30656123675412,
+        "phaseOffset": 86.19342891484412
+      },
+      "speed": 0.65,
+      "lengthScale": 0.529257588953606,
+      "bubbleSpeed": -0.8025936140127458,
+      "bubbleSize": 0.2889337010445885,
+      "grid": {
+        "x": 4.681796081741017,
+        "y": 3.55503303431009,
+        "z": 0,
+        "w": 0
+      },
+      "shaderLengthScale": 0.529257588953606,
+      "shaderMultiplier": 0,
+      "fishPixelsPerSecond": 96.27428571428572
+    },
+    {
+      "initial": {
+        "clock": 0,
+        "flow": 82.71500086385329,
+        "move": 46.92918857514271,
+        "phaseOffset": 82.71500086385329
+      },
+      "normal": {
+        "clock": 1,
+        "flow": 83.56500086385329,
+        "move": 47.41144463356346,
+        "phaseOffset": 82.71500086385329
+      },
+      "changed": {
+        "clock": 1,
+        "flow": 83.56500086385329,
+        "move": 47.41144463356346,
+        "phaseOffset": 82.71500086385329
+      },
+      "doubled": {
+        "clock": 1.5,
+        "flow": 84.41500086385328,
+        "move": 47.89370069198422,
+        "phaseOffset": 82.71500086385329
+      },
+      "stopped": {
+        "clock": 2.25,
+        "flow": 84.41500086385328,
+        "move": 47.89370069198422,
+        "phaseOffset": 82.71500086385329
+      },
+      "speed": 0.85,
+      "lengthScale": 0.567360068730301,
+      "bubbleSpeed": -0.7486934390933824,
+      "bubbleSize": 0.2695296380736177,
+      "grid": {
+        "x": 4.367378394711397,
+        "y": 3.31628592861684,
+        "z": 0,
+        "w": 0
+      },
+      "shaderLengthScale": 0.567360068730301,
+      "shaderMultiplier": 0,
+      "fishPixelsPerSecond": 125.89714285714284
+    }
+  ],
+  "host": {
+    "paused": [
+      {
+        "clock": 2.25,
+        "flow": 87.49342891484413,
+        "move": 46.30656123675412
+      },
+      {
+        "clock": 2.25,
+        "flow": 84.41500086385328,
+        "move": 47.89370069198422
+      }
+    ],
+    "afterPause": [
+      {
+        "clock": 2.25,
+        "flow": 87.49342891484413,
+        "move": 46.30656123675412
+      },
+      {
+        "clock": 2.25,
+        "flow": 84.41500086385328,
+        "move": 47.89370069198422
+      }
+    ],
+    "beforeLong": [
+      {
+        "clock": 2.25,
+        "flow": 87.49342891484413,
+        "move": 46.30656123675412
+      },
+      {
+        "clock": 2.25,
+        "flow": 84.41500086385328,
+        "move": 47.89370069198422
+      }
+    ],
+    "afterLong": [
+      {
+        "clock": 2.85,
+        "flow": 87.88342891484413,
+        "move": 46.51297169644603
+      },
+      {
+        "clock": 2.85,
+        "flow": 84.92500086385328,
+        "move": 48.18305432703667
+      }
+    ]
+  },
+  "errors": [],
+  "htmlExported": false
+}

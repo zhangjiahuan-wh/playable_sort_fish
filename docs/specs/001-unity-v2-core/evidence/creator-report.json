@@ -1,0 +1,50 @@
+{
+  "date": "2026-12-07T11:03:46.524Z",
+  "creator": "3.8.7",
+  "url": "http://localhost:7456/",
+  "total": 21,
+  "eliminated": 21,
+  "score": 1900,
+  "sourceParticlePrefabs": 7,
+  "pageErrors": [],
+  "inputs": [
+    "mouse drag: invalid drop and triple",
+    "touch selection"
+  ],
+  "fullClear": "Board accepted actions after mouse triple",
+  "revealedFilm": {
+    "depth": 1,
+    "reveal": 0,
+    "radius": 154,
+    "scale": 1,
+    "active": true,
+    "sameInstance": true,
+    "passes": 1,
+    "center": [
+      -320,
+      -450,
+      154,
+      170
+    ],
+    "expected": [
+      -320,
+      -450,
+      154,
+      170
+    ],
+    "width": 340,
+    "textureRestored": true
+  },
+  "checks": [
+    "HUD/clock",
+    "reward particles",
+    "pause freezes particles",
+    "merge/arrival tails",
+    "revealed layer restores live Sprite material, original radius, scale and data texture",
+    "21 fish cleared; board remains without settlement UI or victory rewards",
+    "restart",
+    "final-ten-second warning",
+    "timeout without settlement UI"
+  ],
+  "htmlExported": false
+}

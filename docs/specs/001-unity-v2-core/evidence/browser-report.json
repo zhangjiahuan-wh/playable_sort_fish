@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-07T07:08:14.861Z",
+  "html": "/Users/liuwankun/playable_sort_fish/build/playable/playable_sort_fish.html",
+  "bytes": 52867931,
+  "sha256": "a2236ec2e66d5599a2a8f231f9ee3ff93a6737a0cd950c90748f79bed7325782",
+  "results": [
+    "Unity art: original atlas meshes animate, seven fish motions loaded, film UV keeps full original domain",
+    "Desktop: blank clicks, click transfer, drag, restart budget, pause/resume, close terminal and idempotent",
+    "Mobile touch: all 21 fish cleared through rear queues, large and small conveyors; victory",
+    "390×844 iframe: touch coordinates and configurable short timeout",
+    "Host close before engine load remains closed and never reports ready"
+  ],
+  "errors": [],
+  "externalRequests": []
+}

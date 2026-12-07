@@ -1,0 +1,28 @@
+{
+  "name": "BubbleSortPlayable",
+  "platform": "web-mobile",
+  "buildPath": "project://build",
+  "outputName": "web-mobile",
+  "debug": false,
+  "md5Cache": false,
+  "sourceMaps": false,
+  "useSplashScreen": false,
+  "mainBundleCompressionType": "merge_dep",
+  "nativeCodeBundleMode": "asmjs",
+  "mangleProperties": true,
+  "inlineEnum": true,
+  "startScene": "186c0883-95cb-4879-b35f-1c5403245b39",
+  "scenes": [
+    {
+      "url": "db://assets/scenes/Main.scene",
+      "uuid": "186c0883-95cb-4879-b35f-1c5403245b39"
+    }
+  ],
+  "packages": {
+    "web-mobile": {
+      "orientation": "portrait",
+      "useWebGPU": false,
+      "embedWebDebugger": false
+    }
+  }
+}

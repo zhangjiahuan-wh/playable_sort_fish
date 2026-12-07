@@ -1,0 +1,103 @@
+CCEffect %{
+  techniques:
+  - passes:
+    - vert: particle-vs:vert
+      frag: particle-fs:frag
+      depthStencilState: { depthTest: false, depthWrite: false }
+      blendState:
+        targets:
+        - { blend: true, blendSrc: src_alpha, blendDst: one, blendSrcAlpha: one, blendDstAlpha: one }
+      rasterizerState: { cullMode: none }
+      properties:
+        mainTexture: { value: white }
+        turbulenceTexture: { value: white }
+        dissolveTexture: { value: white }
+        maskTexture: { value: white }
+        secondTexture: { value: white }
+        mainST: { value: [1, 1, 0, 0] }
+        turbST: { value: [1, 1, 0, 0] }
+        dissST: { value: [1, 1, 0, 0] }
+        maskST: { value: [1, 1, 0, 0] }
+        secondST: { value: [1, 1, 0, 0] }
+        scroll: { value: [0, 0, 0, 0] }
+        scroll2: { value: [0, 0, 0, 0] }
+        control: { value: [0, 0, 0, 0] }
+        switches: { value: [0, 0, 0, 0] }
+}%
+CCProgram particle-vs %{
+  precision highp float;
+  #include <builtin/uniforms/cc-global>
+  #if USE_LOCAL
+    #include <builtin/uniforms/cc-local>
+  #endif
+  #if SAMPLE_FROM_RT
+    #include <common/common-define>
+  #endif
+  in vec3 a_position;
+  in vec2 a_texCoord;
+  in vec4 a_color;
+
+  out vec4 color;
+  out vec2 uv0;
+
+  vec4 vert () {
+    vec4 pos = vec4(a_position, 1);
+
+    #if USE_LOCAL
+      pos = cc_matWorld * pos;
+    #endif
+
+    #if USE_PIXEL_ALIGNMENT
+      pos = cc_matView * pos;
+      pos.xyz = floor(pos.xyz);
+      pos = cc_matProj * pos;
+    #else
+      pos = cc_matViewProj * pos;
+    #endif
+
+    uv0 = a_texCoord;
+    #if SAMPLE_FROM_RT
+      CC_HANDLE_RT_SAMPLE_FLIP(uv0);
+    #endif
+    color = a_color;
+
+    return pos;
+  }
+}%
+
+CCProgram particle-fs %{
+ precision highp float;
+ in vec4 color;
+ in vec2 uv0;
+ uniform sampler2D mainTexture;
+ uniform sampler2D turbulenceTexture;
+ uniform sampler2D dissolveTexture;
+ uniform sampler2D maskTexture;
+ uniform sampler2D secondTexture;
+ uniform SourceMaterial {
+   vec4 mainST;
+   vec4 turbST;
+   vec4 dissST;
+   vec4 maskST;
+   vec4 secondST;
+   vec4 scroll;
+   vec4 scroll2;
+   vec4 control;
+   vec4 switches;
+ };
+ vec2 sourceUV(vec2 uv,vec4 st) {return uv*st.xy+st.zw;}
+ vec4 frag () {
+   float t=control.x;
+   vec2 turbulence=sourceUV(uv0,turbST);
+   float noise=texture(turbulenceTexture,fract(2.0*turbulence+t*scroll.zw)).r*control.y;
+   vec4 main=texture(mainTexture,fract(sourceUV(uv0,mainST)+t*scroll.xy+noise));
+   float d=texture(dissolveTexture,fract(sourceUV(uv0,dissST)+t*scroll2.xy)).r;
+   float edge=color.a+control.z;
+   float dissolve=abs(control.w)<0.00001?step(edge,d):smoothstep(0.0,1.0,(d-edge)/control.w);
+   dissolve=mix(1.0-dissolve,dissolve,switches.z);
+   vec4 mask=texture(maskTexture,fract(sourceUV(uv0,maskST)));
+   vec4 second=texture(secondTexture,fract(sourceUV(uv0,secondST)+t*scroll2.zw));
+   float alpha=mix(main.a,main.r,switches.w)*color.a*mix(mask.r,mask.a,switches.x)*mix(second.a,1.0,switches.y)*dissolve;
+   return vec4(main.rgb*second.rgb*color.rgb,alpha);
+ }
+}%

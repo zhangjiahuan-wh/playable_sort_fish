@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-07T09:06:48.974Z",
+  "hud": {
+    "fonts": [
+      [
+        "txt_title",
+        "LibreFranklin-Black"
+      ],
+      [
+        "txt_fish_count",
+        "LibreFranklin-Black"
+      ],
+      [
+        "txt_countdown",
+        "LibreFranklin-Black"
+      ],
+      [
+        "txt_score",
+        "LibreFranklin-Black"
+      ]
+    ],
+    "top": {
+      "active": true,
+      "sliced": true,
+      "insets": [
+        139,
+        140,
+        137,
+        140
+      ]
+    },
+    "skin": "5c07be",
+    "timer": "03:00",
+    "total": "21"
+  },
+  "errors": [],
+  "referenceValues": "Visual fixture only: Level 60 / 180 / 10:00 / 0 / Very_Hard purple",
+  "htmlExported": false
+}

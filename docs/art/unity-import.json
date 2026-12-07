@@ -1,0 +1,172 @@
+{
+  "date": "2026-12-07T07:03:39.087Z",
+  "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish",
+  "copied": [
+    {
+      "source": "Bundles/Textures/GamePlayBg.png",
+      "target": "assets/resources/unity/ui/background.png",
+      "bytes": 7695331
+    },
+    {
+      "source": "Bundles/UI/Common/CommonBg/img_info_bg.png",
+      "target": "assets/resources/unity/ui/info.png",
+      "bytes": 42881
+    },
+    {
+      "source": "Bundles/Fonts/LibreFranklin-Bold.ttf",
+      "target": "assets/resources/unity/ui/LibreFranklin-Bold.ttf",
+      "bytes": 64232
+    },
+    {
+      "source": "Vfx/Texture/fx_water_current_streaks.png",
+      "target": "assets/resources/unity/ui/current.png",
+      "bytes": 116005
+    },
+    {
+      "source": "Bundles/UI/Spine/Fish/Role_Fish_001.png",
+      "target": "assets/resources/unity/motion/fish-1.png",
+      "bytes": 60877
+    },
+    {
+      "source": "Bundles/UI/Spine/Fish/Role_Fish_004.png",
+      "target": "assets/resources/unity/motion/fish-4.png",
+      "bytes": 58601
+    },
+    {
+      "source": "Bundles/UI/Spine/Fish/Role_Fish_002.png",
+      "target": "assets/resources/unity/motion/fish-2.png",
+      "bytes": 66250
+    },
+    {
+      "source": "Bundles/UI/Spine/Fish/Role_Fish_005.png",
+      "target": "assets/resources/unity/motion/fish-5.png",
+      "bytes": 77793
+    },
+    {
+      "source": "Bundles/UI/Spine/Fish/Role_Fish_003.png",
+      "target": "assets/resources/unity/motion/fish-3.png",
+      "bytes": 67008
+    },
+    {
+      "source": "Bundles/UI/Spine/Fish/Role_Fish_006.png",
+      "target": "assets/resources/unity/motion/fish-6.png",
+      "bytes": 77653
+    },
+    {
+      "source": "Bundles/UI/Spine/Fish/Role_Fish_007.png",
+      "target": "assets/resources/unity/motion/fish-7.png",
+      "bytes": 84505
+    },
+    {
+      "source": "Bundles/UI/Spine/Bubble/MergeBoom/Main_Vfx_MergeBoom.png",
+      "target": "assets/resources/unity/motion/merge-boom.png",
+      "bytes": 382972
+    },
+    {
+      "source": "Bundles/UI/Spine/Bubble/Break/Ui_Main_BubbleBreak.png",
+      "target": "assets/resources/unity/motion/bubble-break.png",
+      "bytes": 168852
+    }
+  ],
+  "animations": [
+    {
+      "name": "fish-1",
+      "frames": 34,
+      "duration": 1.3333333730697632,
+      "bounds": {
+        "x": -74.67637256643654,
+        "y": -81.36338268356519,
+        "width": 156.8625966681396,
+        "height": 159.04669814876826
+      }
+    },
+    {
+      "name": "fish-4",
+      "frames": 34,
+      "duration": 1.3333333730697632,
+      "bounds": {
+        "x": -75.58908972492114,
+        "y": -61.75385271675375,
+        "width": 145.48183046978062,
+        "height": 126.44027982033862
+      }
+    },
+    {
+      "name": "fish-2",
+      "frames": 34,
+      "duration": 1.3333333730697632,
+      "bounds": {
+        "x": -79.2909461347859,
+        "y": -61.75385271675375,
+        "width": 155.25654360413415,
+        "height": 142.16349219534743
+      }
+    },
+    {
+      "name": "fish-5",
+      "frames": 34,
+      "duration": 1.3333333730697632,
+      "bounds": {
+        "x": -69.38379336247843,
+        "y": -86.40443361768523,
+        "width": 151.51149950313854,
+        "height": 164.87559198398688
+      }
+    },
+    {
+      "name": "fish-3",
+      "frames": 34,
+      "duration": 1.3333333730697632,
+      "bounds": {
+        "x": -81.8406513686823,
+        "y": -61.75385271675375,
+        "width": 158.92469779708009,
+        "height": 142.16349219534743
+      }
+    },
+    {
+      "name": "fish-6",
+      "frames": 49,
+      "duration": 2,
+      "bounds": {
+        "x": -80.63491401730532,
+        "y": -63.34742111536253,
+        "width": 161.2796887958275,
+        "height": 146.22189866665684
+      }
+    },
+    {
+      "name": "fish-7",
+      "frames": 49,
+      "duration": 2,
+      "bounds": {
+        "x": -87.91659888102781,
+        "y": -70.43682746946604,
+        "width": 180.86908373757797,
+        "height": 158.27486562839908
+      }
+    },
+    {
+      "name": "merge-boom",
+      "frames": 25,
+      "duration": 0.9666666984558105,
+      "bounds": {
+        "x": -169.92279584888496,
+        "y": -185.89842982742982,
+        "width": 347.10724971953096,
+        "height": 363.08287075669887
+      }
+    },
+    {
+      "name": "bubble-break",
+      "frames": 18,
+      "duration": 0.6666666865348816,
+      "bounds": {
+        "x": -216.7007185589069,
+        "y": -216.70070347322013,
+        "width": 433.4014371178138,
+        "height": 433.40140694644026
+      }
+    }
+  ]
+}

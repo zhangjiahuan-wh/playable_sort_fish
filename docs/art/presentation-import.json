@@ -1,0 +1,418 @@
+{
+  "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish",
+  "imported": [
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Bundles/UI/Common/CommonBg/img_avatar_ring.png",
+      "target": "assets/resources/unity/ui-source/img_avatar_ring.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Bundles/UI/Common/CommonBg/img_avatar_ocean.png",
+      "target": "assets/resources/unity/ui-source/img_avatar_ocean.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Bundles/UI/Common/CommonIcon/img_avatar_fish.png",
+      "target": "assets/resources/unity/ui-source/img_avatar_fish.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Bundles/UI/Common/CommonBg/white.png",
+      "target": "assets/resources/unity/ui-source/white.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Bundles/UI/Common/CommonBg/img_gold_line.png",
+      "target": "assets/resources/unity/ui-source/img_gold_line.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Bundles/UI/Common/CommonIcon/img_avatar_fins.png",
+      "target": "assets/resources/unity/ui-source/img_avatar_fins.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/Guru/Bundles/UI/Fonts/Libre_Franklin/static/LibreFranklin-Black.ttf",
+      "target": "assets/resources/unity/ui-source/LibreFranklin-Black.ttf"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Bundles/UI/Common/CommonBg/img_avatar_frame.png",
+      "target": "assets/resources/unity/ui-source/img_avatar_frame.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Bundles/UI/Common/CommonBg/img_info_bg.png",
+      "target": "assets/resources/unity/ui-source/img_info_bg.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Bundles/UI/Common/CommonIcon/img_ic_fish.png",
+      "target": "assets/resources/unity/ui-source/img_ic_fish.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/Guru/Bundles/UI/Fonts/Libre_Franklin/static/LibreFranklin-Black.ttf",
+      "target": "assets/resources/unity/ui-source/LibreFranklin-Black.ttf"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/Guru/Bundles/UI/Fonts/Libre_Franklin/static/LibreFranklin-Bold.ttf",
+      "target": "assets/resources/unity/ui-source/LibreFranklin-Bold.ttf"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Bundles/UI/Common/CommonBg/img_info_bg.png",
+      "target": "assets/resources/unity/ui-source/img_info_bg.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Bundles/UI/Common/CommonIcon/img_ic_point.png",
+      "target": "assets/resources/unity/ui-source/img_ic_point.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/Guru/Bundles/UI/Fonts/Libre_Franklin/static/LibreFranklin-Black.ttf",
+      "target": "assets/resources/unity/ui-source/LibreFranklin-Black.ttf"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/Guru/Bundles/UI/Fonts/Libre_Franklin/static/LibreFranklin-Black.ttf",
+      "target": "assets/resources/unity/ui-source/LibreFranklin-Black.ttf"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/Guru/Bundles/UI/Fonts/Libre_Franklin/static/LibreFranklin-Black.ttf",
+      "target": "assets/resources/unity/ui-source/LibreFranklin-Black.ttf"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/Guru/Bundles/UI/Fonts/Libre_Franklin/static/LibreFranklin-Black.ttf",
+      "target": "assets/resources/unity/ui-source/LibreFranklin-Black.ttf"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/Guru/Bundles/UI/Fonts/Libre_Franklin/static/LibreFranklin-Black.ttf",
+      "target": "assets/resources/unity/ui-source/LibreFranklin-Black.ttf"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/Tex_Paopao2.png",
+      "target": "assets/resources/unity/particles/Tex_Paopao2.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/tex_pp1.png",
+      "target": "assets/resources/unity/particles/tex_pp1.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/Tex_Paopao2.png",
+      "target": "assets/resources/unity/particles/Tex_Paopao2.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/paopaosuipo.png",
+      "target": "assets/resources/unity/particles/paopaosuipo.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/paopaosuipo.png",
+      "target": "assets/resources/unity/particles/paopaosuipo.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/paopaosuipo.png",
+      "target": "assets/resources/unity/particles/paopaosuipo.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/Tex_Paopao.png",
+      "target": "assets/resources/unity/particles/Tex_Paopao.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/H_Noise_152.tga",
+      "target": "assets/resources/unity/particles/H_Noise_152.tga"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/paopaosuipo.png",
+      "target": "assets/resources/unity/particles/paopaosuipo.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/paopaosuipo.png",
+      "target": "assets/resources/unity/particles/paopaosuipo.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/Tex_Paopao.png",
+      "target": "assets/resources/unity/particles/Tex_Paopao.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/paopaosuipo.png",
+      "target": "assets/resources/unity/particles/paopaosuipo.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/paopaosuipo.png",
+      "target": "assets/resources/unity/particles/paopaosuipo.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/paopaosuipo.png",
+      "target": "assets/resources/unity/particles/paopaosuipo.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/tex_pp1.png",
+      "target": "assets/resources/unity/particles/tex_pp1.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/tex_pp1.png",
+      "target": "assets/resources/unity/particles/tex_pp1.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/glow_w.png",
+      "target": "assets/resources/unity/particles/glow_w.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/VfxPartner/HuHang/Textures/glow.png",
+      "target": "assets/resources/unity/particles/glow.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/glow_w.png",
+      "target": "assets/resources/unity/particles/glow_w.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/tex_pp1.png",
+      "target": "assets/resources/unity/particles/tex_pp1.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/tex_pp1.png",
+      "target": "assets/resources/unity/particles/tex_pp1.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/ef_trail_hx_04.png",
+      "target": "assets/resources/unity/particles/ef_trail_hx_04.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/ef_trail_hx_04.png",
+      "target": "assets/resources/unity/particles/ef_trail_hx_04.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/tex_pp1.png",
+      "target": "assets/resources/unity/particles/tex_pp1.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/tex_pp1.png",
+      "target": "assets/resources/unity/particles/tex_pp1.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/paopaosuipo.png",
+      "target": "assets/resources/unity/particles/paopaosuipo.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/paopaosuipo.png",
+      "target": "assets/resources/unity/particles/paopaosuipo.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/paopaosuipo.png",
+      "target": "assets/resources/unity/particles/paopaosuipo.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/fx_ui_star_05.png",
+      "target": "assets/resources/unity/particles/fx_ui_star_05.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/fx_ui_star_05.png",
+      "target": "assets/resources/unity/particles/fx_ui_star_05.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/round_particle_01.png",
+      "target": "assets/resources/unity/particles/round_particle_01.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/round_particle_01.png",
+      "target": "assets/resources/unity/particles/round_particle_01.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/H_Noise_369.png",
+      "target": "assets/resources/unity/particles/H_Noise_369.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/H_Noise_152.tga",
+      "target": "assets/resources/unity/particles/H_Noise_152.tga"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/paopaosuipo.png",
+      "target": "assets/resources/unity/particles/paopaosuipo.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/H_Noise_369.png",
+      "target": "assets/resources/unity/particles/H_Noise_369.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/FX_Distortion01__3.png",
+      "target": "assets/resources/unity/particles/FX_Distortion01__3.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/H_Noise_348.png",
+      "target": "assets/resources/unity/particles/H_Noise_348.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/H_Noise_348.png",
+      "target": "assets/resources/unity/particles/H_Noise_348.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/flare01.png",
+      "target": "assets/resources/unity/particles/flare01.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/flare01.png",
+      "target": "assets/resources/unity/particles/flare01.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/Glow1.png",
+      "target": "assets/resources/unity/particles/Glow1.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/magic_orb2.png",
+      "target": "assets/resources/unity/particles/magic_orb2.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/Glow1.png",
+      "target": "assets/resources/unity/particles/Glow1.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/sparkle.png",
+      "target": "assets/resources/unity/particles/sparkle.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/sparkle.png",
+      "target": "assets/resources/unity/particles/sparkle.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Materials/fx_glow10.png",
+      "target": "assets/resources/unity/particles/fx_glow10.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Materials/fx_glow10.png",
+      "target": "assets/resources/unity/particles/fx_glow10.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/lightray2.png",
+      "target": "assets/resources/unity/particles/lightray2.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/lightray2.png",
+      "target": "assets/resources/unity/particles/lightray2.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/glow.png",
+      "target": "assets/resources/unity/particles/glow-40194995.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/glow.png",
+      "target": "assets/resources/unity/particles/glow-40194995.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/circle.png",
+      "target": "assets/resources/unity/particles/circle.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/circle.png",
+      "target": "assets/resources/unity/particles/circle.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/round_particle_01.png",
+      "target": "assets/resources/unity/particles/round_particle_01.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/vfx_fish.png",
+      "target": "assets/resources/unity/particles/vfx_fish.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/H_Noise_369.png",
+      "target": "assets/resources/unity/particles/H_Noise_369.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/H_Noise_152.tga",
+      "target": "assets/resources/unity/particles/H_Noise_152.tga"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/H_glow_24.png",
+      "target": "assets/resources/unity/particles/H_glow_24.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/tex_pp2.png",
+      "target": "assets/resources/unity/particles/tex_pp2.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/H_Noise_348.png",
+      "target": "assets/resources/unity/particles/H_Noise_348.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Vfx/Texture/H_Noise_192.png",
+      "target": "assets/resources/unity/particles/H_Noise_192.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Bundles/UI/Common/CommonIcon/img_ic_point.png",
+      "target": "assets/resources/unity/ui-source/img_ic_point.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Bundles/UI/Number/+.png",
+      "target": "assets/resources/unity/ui-source/+.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Bundles/UI/Number/0.png",
+      "target": "assets/resources/unity/ui-source/0.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Bundles/UI/Number/1.png",
+      "target": "assets/resources/unity/ui-source/1.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Bundles/UI/Number/2.png",
+      "target": "assets/resources/unity/ui-source/2.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Bundles/UI/Number/3.png",
+      "target": "assets/resources/unity/ui-source/3.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Bundles/UI/Number/4.png",
+      "target": "assets/resources/unity/ui-source/4.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Bundles/UI/Number/5.png",
+      "target": "assets/resources/unity/ui-source/5.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Bundles/UI/Number/6.png",
+      "target": "assets/resources/unity/ui-source/6.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Bundles/UI/Number/7.png",
+      "target": "assets/resources/unity/ui-source/7.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Bundles/UI/Number/8.png",
+      "target": "assets/resources/unity/ui-source/8.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Bundles/UI/Number/9.png",
+      "target": "assets/resources/unity/ui-source/9.png"
+    },
+    {
+      "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish/Bundles/UI/Common/CommonBg/tab.png",
+      "target": "assets/resources/unity/ui-source/tab.png"
+    }
+  ],
+  "particles": {
+    "burst": [
+      "pp",
+      "posui",
+      "glow",
+      "da",
+      "circle"
+    ],
+    "drag": [
+      "paopao"
+    ],
+    "flight": [
+      "diguang",
+      "paopao"
+    ],
+    "arrival": [
+      "pp",
+      "posui",
+      "glow",
+      "star",
+      "lizi"
+    ],
+    "water": [
+      "water"
+    ],
+    "rewardTrail": [
+      "Fx_RewardTrail",
+      "Fx_RewardTrail"
+    ],
+    "rewardArrival": [
+      "Stars",
+      "Cloud",
+      "Ui_Fx_GetReward",
+      "SoulRelease",
+      "Poof"
+    ]
+  }
+}

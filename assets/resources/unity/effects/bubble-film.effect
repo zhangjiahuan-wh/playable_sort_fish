@@ -1,0 +1,266 @@
+// Complete Unity BubbleFishV2 DistanceFilm field and lighting port (design pixels, Y down).
+CCEffect %{
+  techniques:
+  - passes:
+    - vert: film-vs:vert
+      frag: film-fs:frag
+      depthStencilState: { depthTest: false, depthWrite: false }
+      blendState:
+        targets:
+        - { blend: true, blendSrc: src_alpha, blendDst: one_minus_src_alpha, blendSrcAlpha: one, blendDstAlpha: one_minus_src_alpha }
+      rasterizerState: { cullMode: none }
+      properties:
+        filmTint: { value: [0.58, 0.82, 1, 1] }
+        filmStyle: { value: [0.12, 1.25, 0.045, 1.15] }
+        filmMotion: { value: [0, 0, 1, 0] }
+        shape: { value: [0, 1, 1, 0] }
+        filmCenter: { value: [0, 0, 154, 292.6] }
+        compressionShape: { value: [68, 20.4, 1, 0] }
+        filmCounts: { value: [0, 0, 0, 0] }
+        filmDataSize: { value: [1, 1, 1, 1] }
+        filmDataTexture: { value: black }
+}%
+CCProgram film-vs %{
+  precision highp float;
+  #include <builtin/uniforms/cc-global>
+  #if USE_LOCAL
+    #include <builtin/uniforms/cc-local>
+  #endif
+  #if SAMPLE_FROM_RT
+    #include <common/common-define>
+  #endif
+  in vec3 a_position;
+  in vec2 a_texCoord;
+  in vec4 a_color;
+
+  out vec4 color;
+  out vec2 uv0;
+
+  vec4 vert () {
+    vec4 pos = vec4(a_position, 1);
+
+    #if USE_LOCAL
+      pos = cc_matWorld * pos;
+    #endif
+
+    #if USE_PIXEL_ALIGNMENT
+      pos = cc_matView * pos;
+      pos.xyz = floor(pos.xyz);
+      pos = cc_matProj * pos;
+    #else
+      pos = cc_matViewProj * pos;
+    #endif
+
+    uv0 = a_texCoord;
+    #if SAMPLE_FROM_RT
+      CC_HANDLE_RT_SAMPLE_FLIP(uv0);
+    #endif
+    color = a_color;
+
+    return pos;
+  }
+}%
+
+CCProgram film-fs %{
+  #pragma extension([GL_OES_standard_derivatives, __VERSION__ < 300])
+  precision highp float;
+  #pragma define-meta FILM_ACTORS range([0, 134217728])
+  #pragma define-meta FILM_NEIGHBOURS range([0, 268435456])
+  in vec2 uv0;
+  uniform Film {
+    vec4 filmTint;
+    vec4 filmStyle;
+    vec4 filmMotion;
+    vec4 shape;
+    vec4 filmCenter;
+    vec4 compressionShape;
+    vec4 filmCounts;
+    vec4 filmDataSize;
+  };
+  uniform sampler2D filmDataTexture;
+  float sat(float v) { return clamp(v,0.0,1.0); }
+            float smin(float a, float b, float k)
+            {
+                if (k <= 0.0) return min(a,b);
+                float h = sat(0.5 + 0.5 * (b-a)/k);
+                return mix(b,a,h)-k*h*(1.0-h);
+            }
+            float compressionDent(vec2 offset, vec2 axis, float depth)
+            {
+                float distance = length(offset);
+                if (distance < 0.0001) return depth;
+                float facing = max(0.0,dot(offset,axis)/distance);
+                return depth*facing*facing*facing;
+            }
+            float compressionInset(float distance, float radius)
+            {
+                float overlap = max(0.0,radius+compressionShape.x-distance);
+                float pressure = sat(overlap/compressionShape.x);
+                return compressionShape.x-compressionShape.y*pressure*pressure*(3.0-2.0*pressure);
+            }
+            float smoothContactMax(float a, float b, float blend)
+            {
+                if (blend <= 0.0) return max(a,b);
+                float weight = max(0.0,1.0-abs(a-b)/blend);
+                return max(a,b)+blend*weight*weight*weight/6.0;
+            }
+            vec4 filmData(int index)
+            {
+                int row = index/int(filmDataSize.z);
+                int column = index-row*int(filmDataSize.z);
+                return texture(filmDataTexture,(vec2(float(column),float(row))+0.5)*filmDataSize.xy);
+            }
+            float field(vec2 p)
+            {
+                vec2 offsetFromCenter = p-filmCenter.xy;
+                float length2 = dot(offsetFromCenter,offsetFromCenter);
+                float compensation = 0.0;
+                if (filmCounts.z != 0.0)
+                {
+                    for (int b=0; b<FILM_ACTORS; b++)
+                    {
+                        vec4 actor = filmData(b*2);
+                        if (actor.w >= -1.5) continue;
+                        vec4 shape = filmData(b*2+1);
+                        if (shape.w <= 0.0) continue;
+                        float tangent = dot(offsetFromCenter,vec2(-shape.y,shape.x));
+                        float weight = tangent*tangent/max(length2,0.0001);
+                        compensation += shape.w*weight*weight*min(1.0,length2/(filmCenter.z*filmCenter.z));
+                    }
+                }
+                float d = length(offsetFromCenter)-filmCenter.z-min(filmCenter.z*0.12,compensation);
+                float smallDent = 0.0;
+                for (int i=0; i<FILM_ACTORS; i++)
+                {
+                    vec4 actor = filmData(i*2);
+                    if (actor.w < -1.5) continue;
+                    vec4 shape = filmData(i*2+1);
+                    if (actor.w < 0.0)
+                        smallDent += (1.0-smallDent/compressionShape.y)*compressionDent(p-actor.xy,shape.xy,actor.z);
+                    else
+                    {
+                        float other = length(p-actor.xy)-actor.z;
+                        float neighbourDent = 0.0;
+                        for (int j=0; j<FILM_NEIGHBOURS; j++)
+                        {
+                            vec4 neighbour = filmData(int(filmCounts.x)*2+j);
+                            vec2 offset = neighbour.xy-actor.xy;
+                            float distance = length(offset);
+                            if (distance < 0.001 || distance >= actor.z+neighbour.z) continue;
+                            vec2 normal = offset/distance;
+                            float inset = compressionInset(distance,neighbour.z);
+                            neighbourDent += (1.0-neighbourDent/compressionShape.y)*compressionDent(p-actor.xy,normal,compressionShape.x-inset);
+                        }
+                        other += actor.z-(actor.z-neighbourDent)*shape.z;
+                        d = smin(d,other,actor.w);
+                    }
+                }
+                d += filmCenter.z-(filmCenter.z-smallDent)*compressionShape.z;
+                for (int c=0; c<FILM_ACTORS; c++)
+                {
+                    vec4 actor = filmData(c*2);
+                    if (actor.w >= -1.5) continue;
+                    vec4 shape = filmData(c*2+1);
+                    float overlap = filmCenter.z+compressionShape.x-length(actor.xy-filmCenter.xy);
+                    float t = sat(overlap/8.0);
+                    float gap = 2.0*t*t*(3.0-2.0*t);
+                    vec2 offset = p-actor.xy;
+                    float smallField = length(offset)-(compressionShape.x-
+                        compressionDent(offset,-shape.xy,compressionShape.x-actor.z))*shape.z;
+                    d = smoothContactMax(d,-smallField+gap*shape.z,min(compressionShape.x*0.5,overlap));
+                }
+                return d;
+            }
+            // Colors are straight alpha at the output; accumulate layers premultiplied here.
+            void filmLayer(inout vec3 color, inout float alpha, vec3 tint, float opacity)
+            {
+                opacity = sat(opacity);
+                color = color*(1.0-opacity)+tint*opacity;
+                alpha = alpha+(1.0-alpha)*opacity;
+            }
+            vec4 frag ()
+            {
+                vec2 boardPosition = filmCenter.xy + (uv0 * 2.0 - 1.0) * filmCenter.w;
+                float rawDistance = field(boardPosition);
+                // Recover the board-space gradient from screen derivatives. The inverse
+                // Jacobian keeps lighting consistent with Y-down board coordinates and rotation.
+                vec2 dpdx = dFdx(boardPosition);
+                vec2 dpdy = dFdy(boardPosition);
+                float dfdx = dFdx(rawDistance);
+                float dfdy = dFdy(rawDistance);
+                float determinant = dpdx.x*dpdy.y-dpdx.y*dpdy.x;
+                float inverseDeterminant = (determinant < 0.0 ? -1.0 : 1.0)/max(abs(determinant),0.000001);
+                vec2 gradient = vec2(dfdx*dpdy.y-dfdy*dpdx.y,
+                    dfdy*dpdx.x-dfdx*dpdy.x)*inverseDeterminant;
+                float gradientLength = max(length(gradient),0.0001);
+                vec2 normal = gradient/gradientLength;
+                // Normalize the distance locally so compressed faces retain a soft rim.
+                float distanceScale = max(gradientLength,0.35);
+                float d = rawDistance/distanceScale;
+                float pixelSize = max(length(dpdx),length(dpdy));
+                float aa = max((abs(dfdx)+abs(dfdy))/distanceScale,pixelSize*0.6);
+                aa = max(aa,0.0001);
+                float inside = 1.0-smoothstep(-aa,aa,d);
+                float depth = max(-d,0.0);
+                float radius = max(filmCenter.z,1.0);
+                float rimWidth = max(radius*filmStyle.z,aa*0.8);
+                float shell = exp(-depth/max(radius*0.12,aa));
+                float motion = sat(filmMotion.z);
+                float localTime = filmMotion.x;
+                float drift = sin(localTime*1.05+filmMotion.y)*0.20*motion;
+                vec2 litNormal = vec2(normal.x*cos(drift)-normal.y*sin(drift),
+                    normal.x*sin(drift)+normal.y*cos(drift));
+                float breath = 1.0+sin(localTime*1.40+filmMotion.y)*0.16*motion;
+                float key = sat(dot(litNormal,vec2(-0.6306,-0.7761)));
+                float bounce = sat(dot(normal,vec2(0.7071,0.7071)));
+                float key2 = key*key;
+                float key4 = key2*key2;
+                float key8 = key4*key4;
+                float bounce2 = bounce*bounce;
+                // Direction and film depth shift the thin-film colors across the rim.
+                // The main band sits inside the silhouette, away from half-covered AA pixels.
+                float angle = atan(normal.y,normal.x);
+                float phase = angle*2.0+sin(angle*3.0)*0.35+depth/max(rimWidth,aa)*2.1
+                    +motion*(localTime*0.85+sin(localTime*0.65+filmMotion.y)*0.65+filmMotion.y);
+                vec3 spectrum = 0.5+0.5*cos(phase+vec3(0.0,2.0944,4.1888));
+                vec3 pearl = mix(vec3(0.45,0.72,1.0),0.45+0.55*spectrum,0.85);
+                vec3 ice = vec3(0.72,0.94,1.0);
+                float bandOffset = (depth-rimWidth*0.65)/max(rimWidth*0.55,aa);
+                float band = exp(-bandOffset*bandOffset);
+                // Rear-layer previews retain reflections without a second rainbow ring.
+                float surfaceVisibility = sat(shape.z);
+                float rimIntensity = filmStyle.y*surfaceVisibility*breath;
+                float alpha = inside*sat(filmStyle.x)*(0.12+shell*0.88)*surfaceVisibility;
+                vec3 color = filmTint.rgb*alpha;
+                filmLayer(color,alpha,mix(filmTint.rgb,ice,0.65),
+                    inside*shell*(0.1+key2*0.12)*rimIntensity);
+                filmLayer(color,alpha,pearl,
+                    inside*band*(0.66+key2*0.12+bounce2*0.1)*rimIntensity);
+                // Continuous cyan/white hairline separates the film from busy backgrounds.
+                float edgeWidth = max(rimWidth*0.16,aa*0.65);
+                float edgeOffset = (depth-max(aa*0.9,rimWidth*0.15))/edgeWidth;
+                float edge = exp(-edgeOffset*edgeOffset);
+                filmLayer(color,alpha,mix(ice,vec3(1.0,1.0,1.0),key2),
+                    inside*edge*(0.3+key2*0.48)*rimIntensity);
+                // Two oval reflections inset from the upper-left edge, shaped by the
+                // actual contour normal/depth so they follow compression and fusion.
+                float reflectionOffset = (depth-radius*0.16)/max(radius*0.038,aa);
+                float reflection = exp(-reflectionOffset*reflectionOffset)*key8*key8*key8;
+                float secondary = sat(dot(litNormal,vec2(-0.8412,-0.5408)));
+                float secondary2 = secondary*secondary;
+                float secondary4 = secondary2*secondary2;
+                float secondary8 = secondary4*secondary4;
+                float secondary16 = secondary8*secondary8;
+                float spotOffset = (depth-radius*0.23)/max(radius*0.021,aa);
+                float spot = exp(-spotOffset*spotOffset)*secondary16*secondary16*secondary16;
+                filmLayer(color,alpha,vec3(0.97,1.0,1.0),
+                    inside*(reflection*0.86+spot*0.65)*filmStyle.w*breath);
+                // Broad pearlescent return light balances the opposite side of the film.
+                float returnOffset = (depth-rimWidth*1.45)/max(rimWidth*0.7,aa);
+                float returnLight = exp(-returnOffset*returnOffset)*bounce2*bounce2;
+                filmLayer(color,alpha,vec3(1.0,0.79,0.96),
+                    inside*returnLight*0.24*filmStyle.w);
+                return vec4(color/max(alpha,0.0001),sat(alpha)*sat(shape.y));
+            }
+
+}%

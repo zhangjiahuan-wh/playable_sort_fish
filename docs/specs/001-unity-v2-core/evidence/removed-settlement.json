@@ -1,0 +1,22 @@
+[
+  "assets/resources/unity/motion/lose.json",
+  "assets/resources/unity/motion/lose.png",
+  "assets/resources/unity/motion/win-idle.json",
+  "assets/resources/unity/motion/win-idle.png",
+  "assets/resources/unity/motion/win.json",
+  "assets/resources/unity/motion/win.png",
+  "assets/resources/unity/ui-source/BUTTON_GREEN.png",
+  "assets/resources/unity/ui-source/LibreFranklin-ExtraBold.ttf",
+  "assets/resources/unity/ui-source/btn_bg_RED.png",
+  "assets/resources/unity/ui-source/btn_bg_frame_blue.png",
+  "assets/resources/unity/ui-source/img_bg_dailog_title.png",
+  "assets/resources/unity/ui-source/img_bg_dialog_blue.png",
+  "assets/resources/unity/ui-source/img_bg_dialog_board.png",
+  "assets/resources/unity/ui-source/img_bg_dialog_white.png",
+  "assets/resources/unity/ui/button-green.png",
+  "assets/resources/unity/ui/button-green.png.meta",
+  "assets/resources/unity/ui/replay.png",
+  "assets/resources/unity/ui/replay.png.meta",
+  "assets/resources/unity/ui/fish-icon.png",
+  "assets/resources/unity/ui/fish-icon.png.meta"
+]

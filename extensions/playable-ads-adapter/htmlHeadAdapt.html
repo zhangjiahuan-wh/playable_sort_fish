@@ -1,0 +1,166 @@
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<script>
+    (function () {
+        var NativeURL = window.URL;
+        if (!NativeURL || window.__playablePatchedURL) {
+            return;
+        }
+
+        function isBlobBase(base) {
+            return typeof base === 'string' && /^blob:/i.test(base);
+        }
+
+        function isRelativeAsset(url) {
+            return typeof url === 'string'
+                && !/^(?:[a-zA-Z][a-zA-Z0-9+.-]*:|\/\/|\/)/.test(url);
+        }
+
+        function FallbackURL(url) {
+            this.href = url;
+        }
+
+        FallbackURL.prototype.toString = function () {
+            return this.href;
+        };
+
+        FallbackURL.prototype.toJSON = function () {
+            return this.href;
+        };
+
+        function PatchedURL(url, base) {
+            if (arguments.length > 1 && isBlobBase(base) && isRelativeAsset(url)) {
+                return new FallbackURL(url);
+            }
+
+            return new NativeURL(url, base);
+        }
+
+        PatchedURL.createObjectURL = NativeURL.createObjectURL
+            ? NativeURL.createObjectURL.bind(NativeURL)
+            : undefined;
+        PatchedURL.revokeObjectURL = NativeURL.revokeObjectURL
+            ? NativeURL.revokeObjectURL.bind(NativeURL)
+            : undefined;
+
+        window.URL = PatchedURL;
+        window.__playablePatchedURL = true;
+    })();
+</script>
+<script>
+    window.__playableLazySignal = true;
+</script>
+<script>
+    (function () {
+        function applyLazyLoadingAttrs() {
+            var images = document.querySelectorAll('img:not([loading])');
+            var iframes = document.querySelectorAll('iframe:not([loading])');
+            images.forEach(function (node) { node.setAttribute('loading', 'lazy'); });
+            iframes.forEach(function (node) { node.setAttribute('loading', 'lazy'); });
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', applyLazyLoadingAttrs);
+        } else {
+            applyLazyLoadingAttrs();
+        }
+    })();
+</script>
+<script>
+    window.__playableLifecycle = { closed: false, paused: false };
+    function pauseGame() { window.__playableLifecycle.paused = true; }
+    function resumeGame() { window.__playableLifecycle.paused = false; }
+    window.addEventListener('playable:pause', function () { window.__playableLifecycle.paused = true; });
+    window.addEventListener('playable:resume', function () { window.__playableLifecycle.paused = false; });
+    window.addEventListener('playable:start', function () { window.__playableLifecycle.paused = false; });
+    window.addEventListener('playable:close', function () { window.__playableLifecycle.closed = true; });
+</script>
+<script>
+    (function () {
+        var PLAYABLE_EVENT = {
+            READY: 'playable:ready',
+            START: 'playable:start',
+            CLOSE: 'playable:close',
+            CTA: 'playable:cta',
+            ANALYTICS: 'playable:analytics'
+        };
+
+        var ONCE_EVENT_MAP = {
+            LOADING: true,
+            LOADED: true,
+            DISPLAYED: true
+        };
+
+        function getReportedEvents() {
+            if (!window.__playableReportedEvents) {
+                window.__playableReportedEvents = {};
+            }
+            return window.__playableReportedEvents;
+        }
+
+        function dispatchPlayableEvent(eventName, detail) {
+            if (typeof window.CustomEvent === 'function') {
+                window.dispatchEvent(new CustomEvent(eventName, {
+                    detail: detail || {}
+                }));
+                return;
+            }
+
+            var event = document.createEvent('CustomEvent');
+            event.initCustomEvent(eventName, false, false, detail || {});
+            window.dispatchEvent(event);
+        }
+
+        function trackAnalytics(eventName, data) {
+            var reportedEvents = getReportedEvents();
+            if (ONCE_EVENT_MAP[eventName] && reportedEvents[eventName]) {
+                return;
+            }
+
+            if (window.ALPlayableAnalytics && window.ALPlayableAnalytics.trackEvent) {
+                window.ALPlayableAnalytics.trackEvent(eventName);
+            }
+
+            if (ONCE_EVENT_MAP[eventName]) {
+                reportedEvents[eventName] = true;
+            }
+
+            dispatchPlayableEvent(PLAYABLE_EVENT.ANALYTICS, {
+                name: eventName,
+                data: data || {}
+            });
+        }
+
+        window.__playableAdapter = window.__playableAdapter || {};
+        window.__playableAdapter.event = PLAYABLE_EVENT;
+        window.__playableAdapter.dispatch = dispatchPlayableEvent;
+        window.__playableAdapter.trackAnalytics = trackAnalytics;
+
+        trackAnalytics('LOADING');
+
+        window.gameStart = function gameStart() {
+            trackAnalytics('DISPLAYED');
+            dispatchPlayableEvent(PLAYABLE_EVENT.START, {
+                channel: '__PLAYABLE_ADAPTER_CHANNEL__'
+            });
+        };
+
+        window.gameClose = function gameClose() {
+            dispatchPlayableEvent(PLAYABLE_EVENT.CLOSE, {
+                channel: '__PLAYABLE_ADAPTER_CHANNEL__'
+            });
+        };
+    })();
+</script>
+<script>
+    (function () {
+        var sent = false;
+        window.addEventListener('bubble-sort:ready', function () {
+            if (sent) return;
+            sent = true;
+            window.__playableAdapter.trackAnalytics('LOADED');
+            window.__playableAdapter.dispatch(window.__playableAdapter.event.READY, {
+                channel: '__PLAYABLE_ADAPTER_CHANNEL__'
+            });
+        });
+    })();
+</script>

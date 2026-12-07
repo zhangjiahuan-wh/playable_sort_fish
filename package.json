@@ -1,0 +1,27 @@
+{
+  "name": "playable_sort_fish",
+  "uuid": "296c33eb-707e-4aa1-abf5-b8691e7c9d41",
+  "creator": {
+    "version": "3.8.7"
+  },
+  "scripts": {
+    "test": "node tools/test-core.cjs",
+    "typecheck": "node tools/creator.cjs typecheck",
+    "build": "node tools/creator.cjs build",
+    "check:size": "node tools/creator.cjs size",
+    "test:browser": "node tools/test-browser.cjs",
+    "test:plugin": "node --test extensions/playable-ads-adapter/tests/inject-custom-game-data.test.js",
+    "import:unity": "node tools/import-unity-art.mjs",
+    "test:preview": "node tools/test-preview.cjs",
+    "test:hud": "node tools/test-hud.cjs",
+    "import:presentation": "node tools/import-unity-presentation.mjs",
+    "author:scene": "node tools/author-scene.mjs",
+    "test:film": "node tools/test-film-preview.cjs",
+    "test:burst": "node tools/test-burst-preview.cjs",
+    "test:current": "node tools/test-current-preview.cjs"
+  },
+  "devDependencies": {
+    "@esotericsoftware/spine-core": "^4.1.56",
+    "yaml": "^2.9.1"
+  }
+}

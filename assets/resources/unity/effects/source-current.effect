@@ -1,0 +1,300 @@
+CCEffect %{
+  techniques:
+  - passes:
+    - vert: current-vs:vert
+      frag: current-fs:frag
+      depthStencilState: { depthTest: false, depthWrite: false }
+      blendState:
+        targets:
+        - { blend: true, blendSrc: one, blendDst: one_minus_src_alpha, blendSrcAlpha: one, blendDstAlpha: one_minus_src_alpha }
+      rasterizerState: { cullMode: none }
+      properties:
+        _Textures: { value: black }
+        _NiuQu: { value: white }
+        _WaterTex: { value: white }
+        _WaterDissolveTex: { value: white }
+        _BubbleTex: { value: white }
+        _StarTex: { value: white }
+        _GrabTexture: { value: white }
+        _Textures_ST: { value: [0, 0, 0, 0] }
+        _NiuQu_ST: { value: [0, 0, 0, 0] }
+        _WaterTex_ST: { value: [0, 0, 0, 0] }
+        _WaterDissolveTex_ST: { value: [0, 0, 0, 0] }
+        _BubbleTex_TexelSize: { value: [0, 0, 0, 0] }
+        _StarTex_TexelSize: { value: [0, 0, 0, 0] }
+        _Color: { value: [0, 0, 0, 0] }
+        _WaterColor: { value: [0, 0, 0, 0] }
+        _EdgeColor: { value: [0, 0, 0, 0] }
+        _BubbleColor: { value: [0, 0, 0, 0] }
+        _BubbleColorEnd: { value: [0, 0, 0, 0] }
+        _StarColor: { value: [0, 0, 0, 0] }
+        _FlowTimeAnchor: { value: [0, 0, 0, 0] }
+        _BubbleGrid: { value: [0, 0, 0, 0] }
+        _StarGrid: { value: [0, 0, 0, 0] }
+        source0: { value: [0, 0, 0, 0] }
+        source1: { value: [0, 0, 0, 0] }
+        source2: { value: [0, 0, 0, 0] }
+        source3: { value: [0, 0, 0, 0] }
+        source4: { value: [0, 0, 0, 0] }
+        source5: { value: [0, 0, 0, 0] }
+        source6: { value: [0, 0, 0, 0] }
+        source7: { value: [0, 0, 0, 0] }
+        timing: { value: [0, 0, 0, 0] }
+        backgroundST: { value: [0.6153846, 1, 0.1923077, 0] }
+}%
+CCProgram current-vs %{
+  precision highp float;
+  #include <builtin/uniforms/cc-global>
+  #if USE_LOCAL
+    #include <builtin/uniforms/cc-local>
+  #endif
+  #if SAMPLE_FROM_RT
+    #include <common/common-define>
+  #endif
+  in vec3 a_position;
+  in vec2 a_texCoord;
+  in vec4 a_color;
+
+  out vec4 color;
+  out vec2 uv0;
+  out vec4 screenCoord;
+
+  vec4 vert () {
+    vec4 pos = vec4(a_position, 1);
+
+    #if USE_LOCAL
+      pos = cc_matWorld * pos;
+    #endif
+
+    #if USE_PIXEL_ALIGNMENT
+      pos = cc_matView * pos;
+      pos.xyz = floor(pos.xyz);
+      pos = cc_matProj * pos;
+    #else
+      pos = cc_matViewProj * pos;
+    #endif
+
+    screenCoord = vec4(pos.xy * .5 + pos.ww * .5, 0.0, pos.w);
+    uv0 = a_texCoord;
+    #if SAMPLE_FROM_RT
+      CC_HANDLE_RT_SAMPLE_FLIP(uv0);
+    #endif
+    color = a_color;
+
+    return pos;
+  }
+}%
+
+CCProgram current-fs %{
+  #pragma extension([GL_OES_standard_derivatives, __VERSION__ < 300])
+  precision highp float;
+  in vec2 uv0;
+  in vec4 color;
+  in vec4 screenCoord;
+uniform sampler2D _Textures;
+uniform sampler2D _NiuQu;
+uniform sampler2D _WaterTex;
+uniform sampler2D _WaterDissolveTex;
+uniform sampler2D _BubbleTex;
+uniform sampler2D _StarTex;
+uniform sampler2D _GrabTexture;
+ uniform SourceCurrent {
+vec4 _Textures_ST;
+vec4 _NiuQu_ST;
+vec4 _WaterTex_ST;
+vec4 _WaterDissolveTex_ST;
+vec4 _BubbleTex_TexelSize;
+vec4 _StarTex_TexelSize;
+vec4 _Color;
+vec4 _WaterColor;
+vec4 _EdgeColor;
+vec4 _BubbleColor;
+vec4 _BubbleColorEnd;
+vec4 _StarColor;
+vec4 _FlowTimeAnchor;
+vec4 _BubbleGrid;
+vec4 _StarGrid;
+vec4 source0;
+vec4 source1;
+vec4 source2;
+vec4 source3;
+vec4 source4;
+vec4 source5;
+vec4 source6;
+vec4 source7;
+vec4 timing;
+vec4 backgroundST;
+ };
+#pragma define _FlowSpeedMultiplier source0.x
+#pragma define _FlowLengthScale source0.y
+#pragma define _USpeed source0.z
+#pragma define _SpeedDifference source0.w
+#pragma define _NiuQuPower source1.x
+#pragma define _UspeedNiuqu source1.y
+#pragma define _WaterStrength source1.z
+#pragma define _WaterSpeed source1.w
+#pragma define _WaterDissolve source2.x
+#pragma define _WaterDissolveSpeed source2.y
+#pragma define _EdgeStrength source2.z
+#pragma define _EdgeWidth source2.w
+#pragma define _ParallaxOn source3.x
+#pragma define _ParallaxStrength source3.y
+#pragma define _ParallaxSpeed source3.z
+#pragma define _BubbleStrength source3.w
+#pragma define _BubbleSize source4.x
+#pragma define _BubbleSpeed source4.y
+#pragma define _BubbleSpeedDifference source4.z
+#pragma define _BubbleFill source4.w
+#pragma define _BubbleBlend source5.x
+#pragma define _BubbleSizeVariation source5.y
+#pragma define _BubbleWaveStrength source5.z
+#pragma define _BubbleWaveSpeed source5.w
+#pragma define _StarStrength source6.x
+#pragma define _StarSize source6.y
+#pragma define _StarFill source6.z
+#pragma define _StarSpeed source6.w
+#pragma define _StarTwinkle source7.x
+#pragma define _StarTwinkleSpeed source7.y
+float saturate(float x){return clamp(x,0.0,1.0);}
+vec2 saturate(vec2 x){return clamp(x,vec2(0),vec2(1));}
+vec3 saturate(vec3 x){return clamp(x,vec3(0),vec3(1));}
+vec4 sampleSource(sampler2D tex, vec2 uv){return texture(tex,fract(uv));}
+vec4 frag(){
+                // 所有移动和小鱼摆动共用倍率，星星闪烁仅偏移初始时间，不随倍率变速。
+                float elapsed = timing.x - _FlowTimeAnchor.x;
+                float flowTime = _FlowTimeAnchor.y + elapsed * _FlowSpeedMultiplier;
+                // 路径长度仅补偿纵向位移，小鱼摆动仍使用 flowTime。
+                float moveTime = _FlowTimeAnchor.z + elapsed * _FlowSpeedMultiplier * _FlowLengthScale;
+                vec2 noiseUV = (uv0 * _NiuQu_ST.xy + _NiuQu_ST.zw);
+                noiseUV.x += moveTime * _UspeedNiuqu;
+                float noise = sampleSource(_NiuQu, noiseUV).r - 0.5;
+                vec2 uv = (uv0 * _Textures_ST.xy + _Textures_ST.zw);
+                uv.y += noise * _NiuQuPower;
+
+                // 两层以不同速度交错混合，避免整张贴图同步移动。
+                vec2 uvA = uv + vec2(moveTime * _USpeed, 0.0);
+                float depth = saturate(_ParallaxOn) * saturate(_ParallaxStrength);
+                vec2 uvB = uv + vec2(moveTime * _USpeed * (1.0 + _SpeedDifference * (1.0 + depth)) + 0.37, 0.0);
+                vec4 a = sampleSource(_Textures, uvA);
+                vec4 b = sampleSource(_Textures, uvB);
+                float band = smoothstep(-0.8, 0.8, sin(uv0.y * 18.85));
+                vec3 light = mix(a.rgb * a.a, b.rgb * b.a, band);
+                // 固定镜头下，通过水纹和线条的速度差表现前后层次。
+                vec2 waterUV = (uv0 * _WaterTex_ST.xy + _WaterTex_ST.zw);
+                waterUV.x += moveTime * _WaterSpeed * (1.0 + depth * 0.6);
+                waterUV.y += noise * _NiuQuPower;
+                vec3 water = sampleSource(_WaterTex, waterUV).rgb;
+                float edge = smoothstep(0.0, 0.16, uv0.y) * smoothstep(0.0, 0.16, 1.0 - uv0.y);
+                // 单独移动噪波遮罩，使水纹局部柔和地隐现。
+                vec2 dissolveUV = (uv0 * _WaterDissolveTex_ST.xy + _WaterDissolveTex_ST.zw);
+                dissolveUV += _WaterDissolveSpeed * vec2(moveTime, flowTime * 0.17);
+                float dissolveNoise = sampleSource(_WaterDissolveTex, dissolveUV).r;
+                float dissolveMask = smoothstep(0.3, 0.7, dissolveNoise);
+                float visibility = mix(1.0, dissolveMask, _WaterDissolve);
+                vec3 streaks = light * _Color.rgb * _Color.a;
+                vec3 waterLight = water * _WaterColor.rgb * (_WaterColor.a * _WaterStrength * edge * visibility);
+                float borderDistance = min(uv0.y, 1.0 - uv0.y);
+                float border = smoothstep(0.0, 0.025, borderDistance) * (1.0 - smoothstep(0.025, max(_EdgeWidth, 0.026), borderDistance));
+                vec3 edgeLight = _EdgeColor.rgb * (_EdgeColor.a * _EdgeStrength * border * (0.65 + 0.35 * dissolveMask));
+
+                // 背景与小鱼使用同一组水波偏移，使小鱼看起来也位于水面下。
+                float refractionAlpha = depth * edge * color.a;
+                vec2 screenUV = screenCoord.xy / screenCoord.w;
+                vec2 offset = vec2(0.0);
+                vec3 refracted = vec3(0.0);
+                if (depth > 0.0)
+                {
+                    float scale = mix(0.5, 1.0, depth);
+                    vec2 refractionUV = (uv0 * _NiuQu_ST.xy + _NiuQu_ST.zw) * scale;
+                    refractionUV.x += moveTime * _UspeedNiuqu * _ParallaxSpeed * mix(0.3, 1.0, depth);
+                    float noiseX = sampleSource(_NiuQu, refractionUV).r - 0.5;
+                    float noiseY = sampleSource(_NiuQu, refractionUV * 0.73 + vec2(0.31, 0.47)).r - 0.5;
+                    offset = vec2(noiseX, noiseY) * (0.03 * depth * edge);
+                    refracted = texture(_GrabTexture, vec2(clamp(screenUV.x + offset.x,0.0,1.0),1.0-clamp(screenUV.y+offset.y,0.0,1.0))*backgroundST.xy+backgroundST.zw).rgb;
+                }
+                vec2 uvDx = dFdx(uv0);
+                vec2 uvDy = dFdy(uv0);
+                vec2 screenDx = dFdx(screenUV);
+                vec2 screenDy = dFdy(screenUV);
+                float screenDet = screenDx.x * screenDy.y - screenDy.x * screenDx.y;
+                float safeScreenDet = (screenDet < 0.0 ? -1.0 : 1.0) * max(abs(screenDet), 1e-12);
+                vec2 pixelShift = vec2(offset.x * screenDy.y - offset.y * screenDy.x,
+                                           offset.y * screenDx.x - offset.x * screenDx.y) / safeScreenDet;
+                vec2 fishUV = uv0 + (uvDx * pixelShift.x + uvDy * pixelShift.y) * refractionAlpha;
+                float determinant = uvDx.x * uvDy.y - uvDy.x * uvDx.y;
+                float safeDet = (determinant < 0.0 ? -1.0 : 1.0) * max(abs(determinant), 1e-10);
+                vec2 screenU = vec2(uvDy.y, -uvDx.y) / safeDet;
+                vec2 screenV = vec2(-uvDy.x, uvDx.x) / safeDet;
+                vec2 tangent = normalize(screenU + vec2(1e-6, 0.0));
+                vec2 normal = vec2(-tangent.y, tangent.x) * (determinant < 0.0 ? -1.0 : 1.0);
+
+                vec3 bubbleLight = vec3(0.0);
+                float bubbleAlpha = 0.0;
+                if (_BubbleStrength > 0.0 && _BubbleFill > 0.0 && _BubbleSize > 0.0 && _BubbleGrid.x > 0.0 && _BubbleGrid.y > 0.0)
+                {
+                    // 每个格子最多显示一个气泡，贴图以自身透明度控制形状。
+                    vec2 grid = max(_BubbleGrid.xy, vec2(1e-4, 1e-4));
+                    float row = floor(fishUV.y * grid.y);
+                    float rowRandom = fract(sin((row + 1.0) * 127.1) * 43758.5453);
+                    float speedSpread = saturate(_BubbleSpeedDifference + depth * 0.35);
+                    float rowSpeed = mix(1.0, 0.35 + 1.3 * rowRandom, speedSpread);
+                    vec2 bubbleUV = fishUV * grid + vec2(moveTime * _BubbleSpeed * rowSpeed, 0.0);
+                    vec2 cell = floor(bubbleUV);
+                    vec3 hash = fract(vec3(cell.xyx) * vec3(0.1031, 0.1030, 0.0973));
+                    hash += dot(hash, hash.yzx + 33.33);
+                    float randomValue = fract((hash.x + hash.y) * hash.z);
+                    float sizeRandom = fract((hash.x + hash.z) * hash.y);
+                    float colorRandom = fract((hash.y + hash.z) * hash.x);
+                    vec2 center = vec2(0.2 + 0.6 * randomValue, 0.2 + 0.6 * fract(randomValue * 7.37));
+                    float size = max(_BubbleSize * (1.0 - saturate(_BubbleSizeVariation) * 0.75 * sizeRandom), 0.001);
+                    // 使用屏幕空间的局部方向还原贴图比例，避免水流长宽拉伸贴图。
+                    vec2 cellOffset = fract(bubbleUV) - center;
+                    vec2 pixelOffset = screenU * (cellOffset.x / grid.x) + screenV * (cellOffset.y / grid.y);
+                    float cellPixels = max(min(length(screenU) / grid.x, length(screenV) / grid.y), 1e-4);
+                    float textureAspect = max(_BubbleTex_TexelSize.z / max(_BubbleTex_TexelSize.w, 1.0), 1e-4);
+                    vec2 spriteUV = vec2(dot(pixelOffset, tangent) / textureAspect, dot(pixelOffset, normal)) / (2.0 * size * cellPixels) + 0.5;
+                    // 沿小鱼身体渐变摆动，并让每条鱼保持各自的摆动相位。
+                    spriteUV.y += sin(spriteUV.x * 6.283185 + flowTime * _BubbleWaveSpeed + colorRandom * 6.283185)
+                        * _BubbleWaveStrength * smoothstep(0.0, 1.0, spriteUV.x);
+                    float inside = step(0.0, spriteUV.x) * step(spriteUV.x, 1.0) * step(0.0, spriteUV.y) * step(spriteUV.y, 1.0);
+                    vec4 bubble = sampleSource(_BubbleTex, saturate(spriteUV));
+                    float visible = (1.0 - step(_BubbleFill, randomValue)) * inside * edge;
+                    vec4 bubbleColor = mix(_BubbleColor, _BubbleColorEnd, colorRandom);
+                    float coverage = saturate(bubble.a * bubbleColor.a * _BubbleStrength * visible * color.a);
+                    bubbleLight = bubble.rgb * bubbleColor.rgb * color.rgb * coverage;
+                    bubbleAlpha = coverage * saturate(_BubbleBlend);
+                }
+                vec3 starLight = vec3(0.0);
+                if (_StarStrength > 0.0 && _StarFill > 0.0)
+                {
+                    // 独立网格控制星星分布，与小鱼共用水波偏移和局部比例校正。
+                    vec2 starGrid = max(floor(_StarGrid.xy + 0.5), vec2(1.0, 1.0));
+                    vec2 starUV = fishUV * starGrid + vec2(moveTime * _StarSpeed, 0.0);
+                    // 各行错开网格，同时让位置与出现概率使用独立随机值。
+                    float starRow = floor(starUV.y);
+                    float rowHash = fract(sin((starRow + 13.0) * 127.1) * 43758.5453);
+                    starUV.x += rowHash;
+                    vec2 starCell = floor(starUV);
+                    vec3 starHash = fract(vec3(starCell.xyx) * vec3(0.1031, 0.1030, 0.0973) + 0.37);
+                    starHash += dot(starHash, starHash.yzx + 33.33);
+                    vec3 randomStar = fract((starHash.xxy + starHash.yzz) * starHash.zyx);
+                    vec2 starCenter = 0.2 + 0.6 * randomStar.yz;
+                    vec2 starPixels = screenU * ((fract(starUV.x) - starCenter.x) / starGrid.x)
+                                      + screenV * ((fract(starUV.y) - starCenter.y) / starGrid.y);
+                    float starCellPixels = max(min(length(screenU) / starGrid.x, length(screenV) / starGrid.y), 1e-4);
+                    float starAspect = max(_StarTex_TexelSize.z / max(_StarTex_TexelSize.w, 1.0), 1e-4);
+                    float starSize = max(_StarSize * (0.65 + 0.35 * randomStar.y), 0.001);
+                    vec2 starSprite = vec2(dot(starPixels, tangent) / starAspect, dot(starPixels, normal)) / (2.0 * starSize * starCellPixels) + 0.5;
+                    float starInside = step(0.0, starSprite.x) * step(starSprite.x, 1.0) * step(0.0, starSprite.y) * step(starSprite.y, 1.0);
+                    vec4 star = sampleSource(_StarTex, saturate(starSprite));
+                    float twinkle = mix(1.0, 0.5 + 0.5 * sin((timing.x + _FlowTimeAnchor.w) * _StarTwinkleSpeed + randomStar.z * 6.283185), saturate(_StarTwinkle));
+                    float starVisible = (1.0 - step(_StarFill, randomStar.x)) * starInside * edge;
+                    starLight = star.rgb * star.a * _StarColor.rgb * (_StarColor.a * _StarStrength * starVisible * twinkle * color.a) * color.rgb;
+                }
+                vec3 flowLight = (streaks + waterLight + edgeLight) * color.rgb * color.a;
+                vec3 result = refracted * refractionAlpha * (1.0 - bubbleAlpha) + flowLight + bubbleLight + starLight;
+                float alpha = refractionAlpha + bubbleAlpha * (1.0 - refractionAlpha);
+                return vec4(result, alpha);
+
+}
+}%

@@ -1,0 +1,20 @@
+{
+  "__type__": "cc.Material",
+  "_name": "Unity.DistanceFilm",
+  "_objFlags": 0,
+  "__editorExtras__": {},
+  "_native": "",
+  "_effectAsset": {
+    "__uuid__": "753f7208-985a-4542-8b9c-fc5ee9a17625"
+  },
+  "_techIdx": 0,
+  "_defines": [
+    {}
+  ],
+  "_states": [
+    {}
+  ],
+  "_props": [
+    {}
+  ]
+}
