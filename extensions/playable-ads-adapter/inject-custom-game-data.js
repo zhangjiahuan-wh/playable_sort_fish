@@ -116,9 +116,18 @@ function loadWatermarkMainTextByLang() {
 }
 
 function buildCustomGameDataSnippet(channelName) {
+    let countdown = 180;
+    // Match the saved Creator setting when preparing the editable HTML parameter.
+    const scenePath = path.join(Editor.Project.path, 'assets/scenes/Main.scene');
+    if (fs.existsSync(scenePath)) {
+        const scene = JSON.parse(fs.readFileSync(scenePath, 'utf8'));
+        const playable = scene.find(item => item.node && Object.hasOwn(item, 'levelId') && Object.hasOwn(item, 'timeLimit'));
+        if (playable) countdown = playable.timeLimit;
+    }
     return '\n    <script>\n' +
         '        // 全局游戏数据，在游戏加载前注入，供 Main 等脚本读取\n' +
         '        window.CustomGameData = window.CustomGameData || {};\n' +
+        '        window.CustomGameData.timeLimit = window.CustomGameData.timeLimit ?? ' + countdown + '; // 关卡倒计时时间（秒），1~180；最终不超过关卡 JSON 时限\n' +
         '        window.CustomGameData.maxClickCount = 0;   // 最大点击次数，达到后跳转，0表示不限制\n' +
         '    </script>\n';
 }

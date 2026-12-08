@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-07T07:03:39.087Z",
+  "date": "2026-12-08T05:42:59.394Z",
   "source": "/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish",
   "copied": [
     {
@@ -23,24 +23,34 @@
       "bytes": 116005
     },
     {
-      "source": "Bundles/UI/Spine/Fish/Role_Fish_001.png",
-      "target": "assets/resources/unity/motion/fish-1.png",
-      "bytes": 60877
-    },
-    {
-      "source": "Bundles/UI/Spine/Fish/Role_Fish_004.png",
-      "target": "assets/resources/unity/motion/fish-4.png",
-      "bytes": 58601
-    },
-    {
       "source": "Bundles/UI/Spine/Fish/Role_Fish_002.png",
       "target": "assets/resources/unity/motion/fish-2.png",
       "bytes": 66250
     },
     {
-      "source": "Bundles/UI/Spine/Fish/Role_Fish_005.png",
-      "target": "assets/resources/unity/motion/fish-5.png",
-      "bytes": 77793
+      "source": "Bundles/UI/Spine/Fish/Role_Fish_013.png",
+      "target": "assets/resources/unity/motion/fish-13.png",
+      "bytes": 71660
+    },
+    {
+      "source": "Bundles/UI/Spine/Fish/Role_Fish_017.png",
+      "target": "assets/resources/unity/motion/fish-17.png",
+      "bytes": 80341
+    },
+    {
+      "source": "Bundles/UI/Spine/Fish/Role_Fish_020.png",
+      "target": "assets/resources/unity/motion/fish-20.png",
+      "bytes": 63362
+    },
+    {
+      "source": "Bundles/UI/Spine/Fish/Role_Fish_018.png",
+      "target": "assets/resources/unity/motion/fish-18.png",
+      "bytes": 79562
+    },
+    {
+      "source": "Bundles/UI/Spine/Fish/Role_Fish_004.png",
+      "target": "assets/resources/unity/motion/fish-4.png",
+      "bytes": 58601
     },
     {
       "source": "Bundles/UI/Spine/Fish/Role_Fish_003.png",
@@ -53,9 +63,64 @@
       "bytes": 77653
     },
     {
+      "source": "Bundles/UI/Spine/Fish/Role_Fish_015.png",
+      "target": "assets/resources/unity/motion/fish-15.png",
+      "bytes": 88049
+    },
+    {
+      "source": "Bundles/UI/Spine/Fish/Role_Fish_016.png",
+      "target": "assets/resources/unity/motion/fish-16.png",
+      "bytes": 62882
+    },
+    {
+      "source": "Bundles/UI/Spine/Fish/Role_Fish_019.png",
+      "target": "assets/resources/unity/motion/fish-19.png",
+      "bytes": 81205
+    },
+    {
+      "source": "Bundles/UI/Spine/Fish/Role_Fish_010.png",
+      "target": "assets/resources/unity/motion/fish-10.png",
+      "bytes": 75470
+    },
+    {
+      "source": "Bundles/UI/Spine/Fish/Role_Fish_012.png",
+      "target": "assets/resources/unity/motion/fish-12.png",
+      "bytes": 76227
+    },
+    {
       "source": "Bundles/UI/Spine/Fish/Role_Fish_007.png",
       "target": "assets/resources/unity/motion/fish-7.png",
       "bytes": 84505
+    },
+    {
+      "source": "Bundles/UI/Spine/Fish/Role_Fish_009.png",
+      "target": "assets/resources/unity/motion/fish-9.png",
+      "bytes": 83560
+    },
+    {
+      "source": "Bundles/UI/Spine/Fish/Role_Fish_001.png",
+      "target": "assets/resources/unity/motion/fish-1.png",
+      "bytes": 60877
+    },
+    {
+      "source": "Bundles/UI/Spine/Fish/Role_Fish_005.png",
+      "target": "assets/resources/unity/motion/fish-5.png",
+      "bytes": 77793
+    },
+    {
+      "source": "Bundles/UI/Spine/Fish/Role_Fish_014.png",
+      "target": "assets/resources/unity/motion/fish-14.png",
+      "bytes": 77934
+    },
+    {
+      "source": "Bundles/UI/Spine/Fish/Role_Fish_011.png",
+      "target": "assets/resources/unity/motion/fish-11.png",
+      "bytes": 84640
+    },
+    {
+      "source": "Bundles/UI/Spine/Fish/Role_Fish_008.png",
+      "target": "assets/resources/unity/motion/fish-8.png",
+      "bytes": 57052
     },
     {
       "source": "Bundles/UI/Spine/Bubble/MergeBoom/Main_Vfx_MergeBoom.png",
@@ -70,28 +135,6 @@
   ],
   "animations": [
     {
-      "name": "fish-1",
-      "frames": 34,
-      "duration": 1.3333333730697632,
-      "bounds": {
-        "x": -74.67637256643654,
-        "y": -81.36338268356519,
-        "width": 156.8625966681396,
-        "height": 159.04669814876826
-      }
-    },
-    {
-      "name": "fish-4",
-      "frames": 34,
-      "duration": 1.3333333730697632,
-      "bounds": {
-        "x": -75.58908972492114,
-        "y": -61.75385271675375,
-        "width": 145.48183046978062,
-        "height": 126.44027982033862
-      }
-    },
-    {
       "name": "fish-2",
       "frames": 34,
       "duration": 1.3333333730697632,
@@ -103,14 +146,58 @@
       }
     },
     {
-      "name": "fish-5",
+      "name": "fish-13",
       "frames": 34,
       "duration": 1.3333333730697632,
       "bounds": {
-        "x": -69.38379336247843,
-        "y": -86.40443361768523,
-        "width": 151.51149950313854,
-        "height": 164.87559198398688
+        "x": -83.1577879411864,
+        "y": -59.56197393155394,
+        "width": 153.09688166895938,
+        "height": 125.63920481510206
+      }
+    },
+    {
+      "name": "fish-17",
+      "frames": 27,
+      "duration": 1.0666667222976685,
+      "bounds": {
+        "x": -78.9567030978154,
+        "y": -67.04948183624045,
+        "width": 148.372691169037,
+        "height": 129.1508063224462
+      }
+    },
+    {
+      "name": "fish-20",
+      "frames": 27,
+      "duration": 1.0666667222976685,
+      "bounds": {
+        "x": -52.90052900815563,
+        "y": -82.5319610651271,
+        "width": 109.90990545927475,
+        "height": 164.46666164325742
+      }
+    },
+    {
+      "name": "fish-18",
+      "frames": 27,
+      "duration": 1.0666667222976685,
+      "bounds": {
+        "x": -77.4709578942545,
+        "y": -71.80150702350944,
+        "width": 145.0790241883157,
+        "height": 139.18747676780157
+      }
+    },
+    {
+      "name": "fish-4",
+      "frames": 34,
+      "duration": 1.3333333730697632,
+      "bounds": {
+        "x": -75.58908972492114,
+        "y": -61.75385271675375,
+        "width": 145.48183046978062,
+        "height": 126.44027982033862
       }
     },
     {
@@ -136,6 +223,61 @@
       }
     },
     {
+      "name": "fish-15",
+      "frames": 27,
+      "duration": 1.0666667222976685,
+      "bounds": {
+        "x": -80.68272816044728,
+        "y": -66.8312077636448,
+        "width": 151.86449224199868,
+        "height": 129.04602629128067
+      }
+    },
+    {
+      "name": "fish-16",
+      "frames": 28,
+      "duration": 1.100000023841858,
+      "bounds": {
+        "x": -79.28007337267194,
+        "y": -53.074056013815216,
+        "width": 158.17218410047596,
+        "height": 105.90917712261538
+      }
+    },
+    {
+      "name": "fish-19",
+      "frames": 34,
+      "duration": 1.3333333730697632,
+      "bounds": {
+        "x": -84.60874785085858,
+        "y": -72.12739183483549,
+        "width": 158.732734533229,
+        "height": 133.9767287776624
+      }
+    },
+    {
+      "name": "fish-10",
+      "frames": 32,
+      "duration": 1.2666667699813843,
+      "bounds": {
+        "x": -85.1035963884728,
+        "y": -61.06137343024391,
+        "width": 164.028240271362,
+        "height": 119.0536016890097
+      }
+    },
+    {
+      "name": "fish-12",
+      "frames": 34,
+      "duration": 1.3333333730697632,
+      "bounds": {
+        "x": -76.50048761551719,
+        "y": -76.52961781282977,
+        "width": 148.21676056676765,
+        "height": 159.83962983415225
+      }
+    },
+    {
       "name": "fish-7",
       "frames": 49,
       "duration": 2,
@@ -147,8 +289,74 @@
       }
     },
     {
-      "name": "merge-boom",
+      "name": "fish-9",
+      "frames": 34,
+      "duration": 1.3333333730697632,
+      "bounds": {
+        "x": -77.85128212740973,
+        "y": -69.92279997876389,
+        "width": 156.41627990146424,
+        "height": 138.66503729683296
+      }
+    },
+    {
+      "name": "fish-1",
+      "frames": 34,
+      "duration": 1.3333333730697632,
+      "bounds": {
+        "x": -74.67637256643654,
+        "y": -81.36338268356519,
+        "width": 156.8625966681396,
+        "height": 159.04669814876826
+      }
+    },
+    {
+      "name": "fish-5",
+      "frames": 34,
+      "duration": 1.3333333730697632,
+      "bounds": {
+        "x": -69.38379336247843,
+        "y": -86.40443361768523,
+        "width": 151.51149950313854,
+        "height": 164.87559198398688
+      }
+    },
+    {
+      "name": "fish-14",
+      "frames": 27,
+      "duration": 1.0666667222976685,
+      "bounds": {
+        "x": -75.98422162443131,
+        "y": -72.25731713634505,
+        "width": 143.43007413889256,
+        "height": 145.18195622848128
+      }
+    },
+    {
+      "name": "fish-11",
+      "frames": 27,
+      "duration": 1.0666667222976685,
+      "bounds": {
+        "x": -92.79064240520925,
+        "y": -58.405787201936114,
+        "width": 172.2463318949982,
+        "height": 146.0631930816879
+      }
+    },
+    {
+      "name": "fish-8",
       "frames": 25,
+      "duration": 1,
+      "bounds": {
+        "x": -75.03911608031956,
+        "y": -61.31965045891899,
+        "width": 149.19526396530176,
+        "height": 125.25447646596709
+      }
+    },
+    {
+      "name": "merge-boom",
+      "frames": 60,
       "duration": 0.9666666984558105,
       "bounds": {
         "x": -169.92279584888496,
@@ -159,7 +367,7 @@
     },
     {
       "name": "bubble-break",
-      "frames": 18,
+      "frames": 42,
       "duration": 0.6666666865348816,
       "bounds": {
         "x": -216.7007185589069,

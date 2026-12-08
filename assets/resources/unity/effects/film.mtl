@@ -9,7 +9,10 @@
   },
   "_techIdx": 0,
   "_defines": [
-    {}
+    {
+      "FILM_ACTORS": 0,
+      "FILM_NEIGHBOURS": 0
+    }
   ],
   "_states": [
     {}

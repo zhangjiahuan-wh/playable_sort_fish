@@ -16,6 +16,7 @@ export interface Pose extends Point { id: number; species: number; depth: number
 export const capacity = (b: Bubble) => b.type === 1 ? 3 : 1;
 
 export class Board {
+    readonly fishHud = { ...FISH_HUD };
     readonly bubbles: Bubble[] = [];
     readonly field = new BubbleDistanceField();
     private fishRatios = new Map<number, number>();
@@ -199,7 +200,7 @@ export class Board {
             for (let i = this.merges.length - 1; i >= 0; i--) {
                 const g = this.merges[i]; g.elapsed += step;
                 if (!g.refilled && g.elapsed >= FUSION_DURATION) { g.refilled = true; const b = this.bubbles[g.bubble]; this.refill(b); b.phase = 0; }
-                if (g.elapsed >= FUSION_DURATION + mergeFlight(g.center, FISH_HUD, 0, 0).duration) {
+                if (g.elapsed >= FUSION_DURATION + mergeFlight(g.center, this.fishHud, 0, 0).duration) {
                     for (const id of g.fishes) { this.fishes.get(id)!.eliminated = true; this.eliminated++; }
                     this.merges.splice(i, 1); this.revision++;
                 }
@@ -222,14 +223,14 @@ export class Board {
             return Math.max(0,overlap-initial);
         };
         if(!actors.some(m=>pressure(anchor,m)>.001))return anchor;
-        const score=(p:Point)=>{
+        const avoidanceCost=(p:Point)=>{
             let result=(p.x-anchor.x)**2+(p.y-anchor.y)**2;
             for(const m of actors)result+=pressure(p,m)**2*2000000;
             for(const other of b.front){const os=this.fishes.get(other)!.slot;if(os===slot||this.moves.some(m=>m.fish===other))continue;const op=this.slot(b,os),o={x:op.x-b.center.x,y:op.y-b.center.y},initial=this.fishOverlap({x:anchor.x-o.x,y:anchor.y-o.y},id,other),overlap=Math.max(0,this.fishOverlap({x:p.x-o.x,y:p.y-o.y},id,other)-initial);result+=overlap**2*600000;}
             return result;
         };
-        let best=anchor,bestScore=score(best);
-        for(let ring=0;ring<=3;ring++)for(let i=0;i<48;i++){const a=i*Math.PI/24,r=ring*26*b.radius/154,p={x:Math.cos(a)*r,y:Math.sin(a)*r},sector=p.y>=Math.abs(p.x)/Math.sqrt(3)?0:p.x<=0?1:2;if(sector!==slot)continue;const s=score(p);if(s<bestScore){best=p;bestScore=s;}}
+        let best=anchor,bestCost=avoidanceCost(best);
+        for(let ring=0;ring<=3;ring++)for(let i=0;i<48;i++){const a=i*Math.PI/24,r=ring*26*b.radius/154,p={x:Math.cos(a)*r,y:Math.sin(a)*r},sector=p.y>=Math.abs(p.x)/Math.sqrt(3)?0:p.x<=0?1:2;if(sector!==slot)continue;const cost=avoidanceCost(p);if(cost<bestCost){best=p;bestCost=cost;}}
         return best;
     }
     poses(): Pose[] {
@@ -243,7 +244,7 @@ export class Board {
         if (this.drag) add(this.drag.fish, this.drag.position, this.drag.origin, 0, 1, 1, true);
         for (const g of this.merges) g.fishes.forEach((id, i) => {
             const t = Math.min(1, g.elapsed / FUSION_DURATION), offset = g.offsets[i];
-            const flying = Math.max(0, (g.elapsed - FUSION_DURATION) / Math.max(.001, mergeFlight(g.center, FISH_HUD, 0, 0).duration));
+            const flying = Math.max(0, (g.elapsed - FUSION_DURATION) / Math.max(.001, mergeFlight(g.center, this.fishHud, 0, 0).duration));
             add(id, { x: g.center.x + offset.x * (1 - t) + (i - 1) * 45 * flying, y: g.center.y + offset.y * (1 - t) + flying * 500 }, g.bubble, 0, 1 - flying * .8, 1 - flying, true, true);
         });
         return poses;

@@ -24,7 +24,8 @@ function selectedFish(project, creator) {
         levels.push({ path: 'assets/resources/levels/' + row.path, sha256: sha(fs.readFileSync(row.file)) });
     }
     assert(levels.length, 'No saved export levels');
-    for (const id of used) assert(fs.existsSync(path.join(resources, `fish/fish-${id}.png`)), 'Missing fish art for saved level: ' + id);
+    for (const id of used) for (const ext of ['json','png'])
+        assert(fs.existsSync(path.join(resources, `unity/motion/fish-${id}.${ext}`)), 'Missing fish animation for saved level: ' + id);
     return { used, levels };
 }
 function trimFish(project, selection) {
@@ -32,7 +33,7 @@ function trimFish(project, selection) {
     // Scene/prefab/material references also keep an image alive, even if no exported JSON currently uses it.
     const references = files(assets).filter(r => /\.(scene|prefab|mtl|json)$/.test(r.path)).map(r => fs.readFileSync(r.file, 'utf8')).join('\n');
     const removed = [], retained = [];
-    for (const row of files(directory).filter(r => /^fish-\d+\.png$/.test(r.path))) {
+    for (const row of (fs.existsSync(directory) ? files(directory) : []).filter(r => /^fish-\d+\.png$/.test(r.path))) {
         const id = Number(row.path.match(/\d+/)[0]), meta = JSON.parse(fs.readFileSync(row.file + '.meta'));
         const hex = meta.uuid.replaceAll('-', ''), compressed = hex.slice(0, 2) + Buffer.from(hex.slice(2), 'hex').toString('base64');
         const referenced = references.includes(meta.uuid) || references.includes(compressed);
@@ -52,6 +53,6 @@ function optimize(project, creator, profile) {
     const images = JSON.parse(output);
     assert.equal(images.status, 'PASSED');
     return { schemaVersion: 1, status: 'PASSED', profile, fish, ...images, sourceArtworkModified: false,
-        animationDataModified: false, dimensionsChanged: false };
+        animationDataModified: false };
 }
 module.exports = { optimize, assertExportCopy, selectedFish, trimFish };

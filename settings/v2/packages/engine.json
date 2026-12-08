@@ -196,8 +196,8 @@
           "gfx-webgl",
           "gfx-webgl2",
           "graphics",
-          "ui",
-          "mask"
+          "mask",
+          "ui"
         ],
         "noDeprecatedFeatures": {
           "value": false,

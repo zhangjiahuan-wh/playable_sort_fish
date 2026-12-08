@@ -6,10 +6,21 @@ const { ccclass } = _decorator;
 export interface MeshPart { v: number[]; i: number[]; add: boolean }
 export interface BakedAnimation { duration: number; fps: number; frames: MeshPart[][] }
 
+function meshIndices(parts: MeshPart[]) {
+    const indices: number[] = []; let base = 0;
+    for (const part of parts) { for (const i of part.i) indices.push(base + i); base += part.v.length / 8; }
+    return new Uint16Array(indices);
+}
+
 const assembler = {
     createData(sprite: UnityMesh) {
-        const rd = sprite.requestRenderData(); rd.dataLength = 4; rd.resize(4, 6);
-        rd.chunk.setIndexBuffer(new Uint16Array([0, 1, 2, 2, 3, 0])); return rd;
+        // Cocos releases RenderData when a fish/component is hidden. Rebuild the
+        // retained animation geometry even if sample() stays on the same frame.
+        const vertices = sprite.geometry.reduce((n, p) => n + p.v.length / 8, 0);
+        const indices = meshIndices(sprite.geometry), rd = sprite.requestRenderData();
+        rd.dataLength = vertices; rd.resize(vertices, indices.length);
+        if (vertices) rd.chunk.setIndexBuffer(indices);
+        return rd;
     },
     updateUVs() {},
     updateColor() {},
@@ -49,8 +60,6 @@ export class UnityMesh extends Sprite {
     }
     private geometryKey = -1;
     private sampledAnimation?: BakedAnimation;
-    private vertexCount = 0;
-    private indexCount = 0;
     protected _flushAssembler() {
         // The assembler already applies cascaded opacity to each Spine/particle
         // vertex. Cocos' COLOR mode would replace those fading slot alpha values.
@@ -74,11 +83,9 @@ export class UnityMesh extends Sprite {
         if (!vertices) { this.enabled = false; return; }
         this.enabled = true; this._flushAssembler();
         const rd = this.renderData!;
-        if (this.vertexCount !== vertices || this.indexCount !== indices) {
+        if (rd.vertexCount !== vertices || rd.indexCount !== indices) {
             rd.dataLength = vertices; rd.resize(vertices, indices);
-            const iData: number[] = []; let base = 0;
-            for (const part of parts) { for (const i of part.i) iData.push(base + i); base += part.v.length / 8; }
-            rd.chunk.setIndexBuffer(new Uint16Array(iData)); this.vertexCount = vertices; this.indexCount = indices;
+            rd.chunk.setIndexBuffer(meshIndices(parts));
         }
         rd.vertDirty = true; this.markForUpdateRenderData();
     }

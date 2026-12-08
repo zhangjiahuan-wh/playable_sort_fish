@@ -1,4 +1,4 @@
-"""Encode only an isolated export copy; preserve UUIDs, dimensions, UVs and source artwork."""
+"""Encode only an isolated export copy; keep source artwork and animation data untouched."""
 import hashlib
 import io
 import json
@@ -10,6 +10,28 @@ from PIL import Image, __version__ as pillow_version, features
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def scale_sprite_meta(meta, sx, sy):
+    # Sprite dimensions and pixel UVs follow the resized image; normalized UVs,
+    # UUIDs and texture sampling settings stay unchanged.
+    for sub in meta.get('subMetas', {}).values():
+        if sub.get('importer') != 'sprite-frame':
+            continue
+        data = sub['userData']
+        for key in ('offsetX', 'trimX', 'width', 'rawWidth', 'borderLeft', 'borderRight'):
+            if key in data:
+                data[key] *= sx
+        for key in ('offsetY', 'trimY', 'height', 'rawHeight', 'borderTop', 'borderBottom'):
+            if key in data:
+                data[key] *= sy
+        vertices = data.get('vertices', {})
+        for key in ('rawPosition', 'minPos', 'maxPos', 'uv'):
+            values = vertices.get(key, [])
+            stride = 2 if key == 'uv' else 3
+            for i in range(0, len(values), stride):
+                values[i] *= sx
+                values[i + 1] *= sy
 
 
 def encode(project, profile):
@@ -24,13 +46,32 @@ def encode(project, profile):
         meta_file = pathlib.Path(str(source) + '.meta')
         meta = json.loads(meta_file.read_text())
         assert meta['importer'] == 'image'
-        # Keep animated atlases, UI and all shader/particle inputs pixel-identical.
-        quality = 90 if relative == 'assets/resources/unity/ui/background.png' else 95
-        lossy = profile == 'compact' and (relative == 'assets/resources/unity/ui/background.png'
-                                        or source.parent == project / 'assets/resources/fish')
+        # Particle textures retain their original bytes and metadata in every profile.
+        if relative.startswith('assets/resources/unity/particles/'):
+            with Image.open(source) as image:
+                width, height = image.size
+            record = {'path': relative, 'bytes': len(original), 'sha256': digest(original)}
+            images.append({'uuid': meta['uuid'], 'codec': 'original-png', 'changed': False,
+                           'width': width, 'height': height, 'inputWidth': width, 'inputHeight': height,
+                           'rgbaIdentical': True, 'alphaIdentical': True, 'resized': False,
+                           'skipReason': 'particle-texture-preserved', 'input': record, 'output': dict(record)})
+            continue
+        static_fish = source.parent == project / 'assets/resources/fish'
+        # Color atlases may use lossy RGB with exact alpha. Shader inputs and UI
+        # remain lossless; atlas dimensions and animation UVs never change.
+        color_texture = (relative in ('assets/resources/unity/ui/background.png',
+                                     'assets/resources/unity/ui-source/left_edge.png',
+                                     'assets/resources/unity/ui-source/right_edge.png') or static_fish
+                         or relative.startswith('assets/resources/unity/motion/'))
+        quality = 90
+        lossy = profile == 'compact' and color_texture
         with Image.open(source) as image:
             assert getattr(image, 'n_frames', 1) == 1
             rgba = image.convert('RGBA')
+            original_size = rgba.size
+            if profile == 'compact' and static_fish and max(rgba.size) > 435:
+                scale = 435 / max(rgba.size)
+                rgba = rgba.resize(tuple(max(1, round(v * scale)) for v in rgba.size), Image.Resampling.LANCZOS)
             encoded = io.BytesIO()
             rgba.save(encoded, format='WEBP', lossless=not lossy, exact=True, quality=quality if lossy else 100,
                       method=6, icc_profile=image.info.get('icc_profile', b''))
@@ -59,19 +100,23 @@ def encode(project, profile):
         if changed:
             assert not target.exists() and not pathlib.Path(str(target) + '.meta').exists(), f'Target exists: {target}'
             meta['files'] = ['.json', '.webp']
-            # All subMeta geometry, original sizes, trim rectangles and texture settings are preserved.
+            if rgba.size != original_size:
+                scale_sprite_meta(meta, rgba.width / original_size[0], rgba.height / original_size[1])
             target.write_bytes(data)
             pathlib.Path(str(target) + '.meta').write_text(json.dumps(meta, ensure_ascii=False, indent=2) + '\n')
             source.unlink()
             meta_file.unlink()
         images.append({'uuid': meta['uuid'], 'codec': f'webp-q{quality}' if lossy and changed else 'webp-lossless-exact' if changed else 'original-png',
                        'changed': changed, 'width': rgba.width, 'height': rgba.height, **metrics,
+                       'inputWidth': original_size[0], 'inputHeight': original_size[1],
+                       'resized': changed and rgba.size != original_size,
                        'input': {'path': relative, 'bytes': len(original), 'sha256': digest(original)},
                        'output': {'path': target.relative_to(project).as_posix(), 'bytes': len(data) if changed else len(original),
                                   'sha256': digest(data if changed else original)}})
     return {'status': 'PASSED', 'encoder': {'name': 'Pillow', 'version': pillow_version, 'webp': features.version('webp')},
             'images': images, 'inputImageBytes': sum(i['input']['bytes'] for i in images),
-            'outputImageBytes': sum(i['output']['bytes'] for i in images)}
+            'outputImageBytes': sum(i['output']['bytes'] for i in images),
+            'dimensionsChanged': any(i['resized'] for i in images)}
 
 
 if __name__ == '__main__':

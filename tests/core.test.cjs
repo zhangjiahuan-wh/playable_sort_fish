@@ -3,10 +3,37 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { parseLevel } = require(path.join(process.env.BUBBLE_SORT_TEST_BUILD, 'Level.js'));
+const { selectLevel } = require(path.join(process.env.BUBBLE_SORT_TEST_BUILD, 'LevelCatalog.js'));
 const { Board, capacity } = require(path.join(process.env.BUBBLE_SORT_TEST_BUILD, 'Board.js'));
 const { Session } = require(path.join(process.env.BUBBLE_SORT_TEST_BUILD, 'Session.js'));
 const { ConveyorPath, distance } = require(path.join(process.env.BUBBLE_SORT_TEST_BUILD, 'Conveyor.js'));
-const demo = JSON.parse(fs.readFileSync('assets/resources/levels/demo.json', 'utf8'));
+const demo = JSON.parse(fs.readFileSync('tests/fixtures/board-regression.json', 'utf8'));
+
+test('built-in level selection keeps inline JSON priority and rejects unknown IDs', () => {
+    assert.deepEqual(selectLevel(undefined, 3), {kind:'resource',path:'levels/lv_3_f2'});
+    assert.deepEqual(selectLevel({levelId:24}, 3), {kind:'resource',path:'levels/lv_24_f2'});
+    assert.deepEqual(selectLevel({levelId:'3'}, 24), {kind:'resource',path:'levels/lv_3_f2'});
+    assert.equal(selectLevel({level:demo,levelId:999}, 3).json, demo);
+    for (const levelId of [0,1,2,999,'../demo','03',true,{},NaN]) assert.throws(()=>selectLevel({levelId},3), /关卡选择无效/);
+});
+
+test('imported Unity levels retain legacy shared queues and v2 conveyor content', () => {
+    for (const [id, total, species, shared, conveyors] of [[3,60,20,22,0],[24,60,20,0,1]]) {
+        const raw = JSON.parse(fs.readFileSync(`assets/resources/levels/lv_${id}_f2.json`, 'utf8'));
+        const before = JSON.stringify(raw), level = parseLevel(raw), board = new Board(level);
+        assert.equal(level.id,id); assert.equal(board.total,total); assert.equal(level.shared.length,shared);
+        assert.equal(level.conveyors.length,conveyors); assert.equal(new Set([...board.fishes.values()].map(f=>f.species)).size,species);
+        board.advance(5); conserved(board); assert.equal(JSON.stringify(raw),before);
+        assert.equal(board.won,false); assert.equal(board.deadlocked,false);
+        const counts = new Map();
+        for (const fish of board.fishes.values()) {
+            assert.ok(fish.species >= 1 && fish.species <= 20);
+            for (const ext of ['png','json']) assert.ok(fs.existsSync(`assets/resources/unity/motion/fish-${fish.species}.${ext}`));
+            counts.set(fish.species, (counts.get(fish.species) || 0) + 1);
+        }
+        for (const count of counts.values()) assert.equal(count % 3, 0, 'each species must form complete triples');
+    }
+});
 function config(front, rear = []) { return { id: 1, type: 2, version: 2, bubbleSize: 1, positions: front.map((q, id) => ({ id, type: 1, x: id * 300 - 300, y: 0, queue: [...(q.length ? [q] : []), ...(rear[id] || [])] })) }; }
 function settle(b) { for (let i = 0; i < 2500 && !b.stable; i++) b.advance(1 / 60); assert.ok(b.stable, 'accepted actions must settle'); }
 function transfer(b, from, target, index = 0) { const id = b.bubbles[from].front[index]; assert.ok(b.clickMove(id, target, b.bubbles[target].center)); settle(b); return id; }
@@ -149,4 +176,19 @@ test('original HUD flight reaches exact target, staggers three arrivals and clam
     assert.equal(mergeFlight(from,target,1,duration-.04).arrived,true);
     assert.equal(mergeFlight(from,target,2,duration-.1).arrived,true);
     for(let i=0;i<3;i++){const end=mergeFlight(from,target,i,duration);assert.equal(end.x,target.x);assert.equal(end.y,target.y);for(let t=0;t<=duration;t+=.01)assert.ok(mergeFlight(from,target,i,t).y>=-1170);}
+});
+test('tall-screen HUD target delays elimination until the fish actually arrive', () => {
+    const { mergeFlight } = require(path.join(process.env.BUBBLE_SORT_TEST_BUILD,'UnityCurves.js'));
+    const b = new Board(parseLevel(config([[1,1,1]])));
+    b.fishHud.y += 600;
+    b.advance(.01);
+    const merge = b.merges[0];
+    const oldArrival = .5 + mergeFlight(merge.center,{x:-114.5,y:1112},0,0).duration;
+    const newArrival = .5 + mergeFlight(merge.center,b.fishHud,0,0).duration;
+    b.advance(oldArrival);
+    assert.equal(b.eliminated,0); assert.equal(b.won,false);
+    b.advance(newArrival-oldArrival+.04);
+    assert.equal(b.eliminated,3); assert.equal(b.won,true);
+    const other = new Board(parseLevel(config([[1,1,1]])));
+    assert.deepEqual(other.fishHud,{x:-114.5,y:1112});
 });

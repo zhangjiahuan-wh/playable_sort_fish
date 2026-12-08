@@ -5,6 +5,8 @@ import path from 'node:path';
 import { TextureAtlas, FakeTexture, AtlasAttachmentLoader, SkeletonBinary, SkeletonJson, Skeleton, RegionAttachment, MeshAttachment, ClippingAttachment, SkeletonClipping, AttachmentTimeline, MixBlend, MixDirection, Color } from '@esotericsoftware/spine-core';
 const source = process.env.UNITY_SORT_FISH_ASSETS || '/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish';
 const target = 'assets/resources/unity';
+const levels = fs.readdirSync('assets/resources/levels').filter(name => name.endsWith('.json')).map(name => JSON.parse(fs.readFileSync('assets/resources/levels/' + name)));
+const species = new Set(levels.flatMap(level => level.positions ? level.positions.flatMap(p => p.queue.flat()) : level.bubbles.flatMap(b => [...b.fishes, ...(b.layers || []).flat()])));
 fs.mkdirSync(target, { recursive: true });
 const copied = [];
 function copy(from, to) { const dest = path.join(target, to); fs.mkdirSync(path.dirname(dest), { recursive: true }); fs.copyFileSync(path.join(source, from), dest); copied.push({ source: from, target: dest, bytes: fs.statSync(dest).size }); }
@@ -12,11 +14,6 @@ copy('Bundles/Textures/GamePlayBg.png', 'ui/background.png');
 copy('Bundles/UI/Common/CommonBg/img_info_bg.png', 'ui/info.png');
 copy('Bundles/Fonts/LibreFranklin-Bold.ttf', 'ui/LibreFranklin-Bold.ttf');
 copy('Vfx/Texture/fx_water_current_streaks.png', 'ui/current.png');
-for (let id = 1; id <= 64; id++) {
-    const file = `Role_Fish_${String(id).padStart(3, '0')}`;
-    // Restore unmodified full-resolution static fallback. Keep existing Cocos UUIDs.
-    fs.copyFileSync(path.join(source, `Bundles/UI/GamePlay/fish/${file}.png`), `assets/resources/fish/fish-${id}.png`);
-}
 function load(base) {
     const atlas = new TextureAtlas(fs.readFileSync(path.join(source, base + '.atlas.txt'), 'utf8'));
     for (const page of atlas.pages) page.setTexture(new FakeTexture({ width: page.width, height: page.height }));
@@ -67,8 +64,6 @@ export function bake(base, name, animationName, isFish = false, followBones = []
     return { name, frames: frames.length, duration: animation.duration, bounds };
 }
 if (process.env.PRESENTATION_ONLY !== '1') {
-const demo = JSON.parse(fs.readFileSync('assets/resources/levels/demo.json'));
-const species = new Set(demo.positions.flatMap(p => p.queue.flat()));
 const animations = [];
 if (!process.argv.includes('--curves-only')) for (const id of species) animations.push(bake(`Bundles/UI/Spine/Fish/Role_Fish_${String(id).padStart(3, '0')}`, `fish-${id}`, 'idle', true));
 if (!process.argv.includes('--curves-only')) for (const [base, name, animation] of [

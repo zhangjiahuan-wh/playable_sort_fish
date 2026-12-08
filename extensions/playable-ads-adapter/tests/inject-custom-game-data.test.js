@@ -41,7 +41,7 @@ function assertNoStoreLinkInjection(content) {
     assert.strictEqual(content.indexOf(ANDROID_LINK), -1);
 }
 
-function assertPreservedBuildData(content) {
+function assertPreservedBuildData(content, expectedTime = 180) {
     assert.strictEqual(content.indexOf('playableDebug'), -1);
     assert.notStrictEqual(content.indexOf('window.CustomGameData.maxClickCount = 0'), -1);
     assert.strictEqual(content.indexOf('window.CustomGameData.hintDelaySeconds'), -1);
@@ -54,6 +54,9 @@ function assertPreservedBuildData(content) {
     assert.strictEqual(window.CustomGameData.level.id, 6);
     assert.strictEqual(window.CustomGameData.timeLimit, 12);
     assert.strictEqual(window.CustomGameData.maxClickCount, 0);
+    const defaults = {};
+    require('node:vm').runInNewContext(dataScript, { window: defaults });
+    assert.strictEqual(defaults.CustomGameData.timeLimit, expectedTime);
 }
 
 function run() {
@@ -73,10 +76,12 @@ function run() {
         assert.notStrictEqual(firstOutput.indexOf('first-build'), -1);
 
         writeFixture(tempRoot, 'second-build');
+        fs.mkdirSync(path.join(tempRoot, 'assets/scenes'), { recursive: true });
+        fs.writeFileSync(path.join(tempRoot, 'assets/scenes/Main.scene'), JSON.stringify([{ node: { __id__: 2 }, levelId: 24, timeLimit: 75 }]));
         adapter.run();
         const secondOutput = fs.readFileSync(outputPath, 'utf8');
         assertNoStoreLinkInjection(secondOutput);
-        assertPreservedBuildData(secondOutput);
+        assertPreservedBuildData(secondOutput, 75);
         assert.notStrictEqual(secondOutput.indexOf('second-build'), -1);
         assert.strictEqual(secondOutput.indexOf('first-build'), -1);
     } finally {

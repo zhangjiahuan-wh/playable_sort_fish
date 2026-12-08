@@ -26,7 +26,7 @@ function versionNow() {
 }
 async function main() {
     assert.equal(process.argv.length, 2, 'Use npm run export:playable; ENFORCE_SIZE=1 enables the 5 MB gate.');
-    const creator = creatorPath(), version = versionNow(), optimization = process.env.EXPORT_OPTIMIZATION || 'lossless';
+    const creator = creatorPath(), version = versionNow(), optimization = process.env.EXPORT_OPTIMIZATION || 'compact';
     assert(['none', 'lossless', 'compact'].includes(optimization), 'EXPORT_OPTIMIZATION must be none, lossless or compact');
     const dir = path.join(root, 'temp/playable-export', version), project = path.join(dir, 'project'), adapter = path.join(dir, 'adapter');
     assert(!fs.existsSync(dir), 'Export version already exists'); fs.mkdirSync(dir, { recursive: true });
@@ -35,7 +35,7 @@ async function main() {
     const save = () => fs.writeFileSync(path.join(dir, 'export-record.json'), JSON.stringify(record, null, 2) + '\n');
     save(); console.log('本次版本：' + version + '\n固定磁盘已保存内容；仅优化隔离导出副本，配置：' + optimization + '。日志：' + dir);
     try {
-        const entries = ['assets','settings','.creator','tools','package.json','package-lock.json','tsconfig.json','engine-mangle-config.json','docs/art'];
+        const entries = ['assets','settings','.creator','tools','package.json','package-lock.json','tsconfig.json','engine-mangle-config.json','docs/art','tests/fixtures'];
         if (fs.existsSync(path.join(root, 'build-templates'))) entries.push('build-templates');
         const sourceRows = () => [...entries, 'extensions/playable-ads-adapter'].flatMap(entry => {
             const p = path.join(root,entry);
@@ -50,7 +50,7 @@ async function main() {
         const frozen = path.join(dir,'source-snapshot'); fs.cpSync(project,frozen,{recursive:true});
         fs.cpSync(adapter,path.join(frozen,'extensions/playable-ads-adapter'),{recursive:true});
         if (optimization !== 'none') {
-            console.log('正在按已保存关卡裁减鱼图并压缩图片（保留原分辨率与动画数据）…');
+            console.log('正在按已保存关卡裁减鱼图并压缩图片（compact 缩小静态鱼图；保留动画数据）…');
             record.optimization = require('./optimize-export.cjs').optimize(project,creator,optimization);
             fs.writeFileSync(path.join(dir,'optimization.json'),JSON.stringify(record.optimization,null,2)+'\n');
             save();

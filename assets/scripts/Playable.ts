@@ -1,21 +1,38 @@
-import { _decorator, Component, Node, UITransform, Color, Label, Sprite, SpriteFrame, UIOpacity, resources, JsonAsset, input, Input, EventTouch, EventMouse, Vec3, view, ResolutionPolicy, game, Game, EffectAsset, Font } from 'cc';
+import { _decorator, Component, Node, UITransform, Color, Label, Sprite, SpriteFrame, UIOpacity, resources, JsonAsset, input, Input, EventTouch, EventMouse, Vec3, view, ResolutionPolicy, game, Game, EffectAsset, Font, Prefab, sys, Enum } from 'cc';
 import { parseLevel } from './core/Level';
-import { Board, Bubble, Pose, Merge, REVEAL_DURATION, FUSION_DURATION, FISH_HUD } from './core/Board';
+import { selectLevel } from './core/LevelCatalog';
+import { Board, Bubble, Pose, Merge, REVEAL_DURATION, FUSION_DURATION } from './core/Board';
 import { distance } from './core/Conveyor';
 import { Session } from './core/Session';
+import { FishGuide } from './core/Guide';
 import { UnityMesh, BakedAnimation } from './UnityMesh';
 import { UnityFilm } from './UnityFilm';
 import { BubbleFilm } from './core/BubbleFilm';
 import { UnityMotion } from './UnityMotion';
 import { UnityCurrent } from './UnityCurrent';
 import { UnityParticles } from './UnityParticles';
-import { mergeFlight, smooth } from './core/UnityCurves';
-const { ccclass } = _decorator;
-type Host = Window & { gameReady?: () => void; pauseGame?: () => void; resumeGame?: () => void; CustomGameData?: { level?: unknown; timeLimit?: number }; ALPlayableAnalytics?: { trackEvent: (name: string) => void }; __playableAdapter?: { trackAnalytics: (name: string) => void }; __playableLifecycle?: { closed: boolean; paused: boolean } };
+import { mergeFlight } from './core/UnityCurves';
+import { PlayableAdUI } from './PlayableAdUI';
+import { Localization, TextOverrides } from './core/Localization';
+const { ccclass, property } = _decorator;
+type Host = Window & { gameReady?: () => void; pauseGame?: () => void; resumeGame?: () => void; supermagic?: () => void; CustomGameData?: { level?: unknown; levelId?: number | string; timeLimit?: number; ctaText?: string }; __I18N_OVERRIDES__?: TextOverrides; ALPlayableAnalytics?: { trackEvent: (name: string) => void }; __playableAdapter?: { trackAnalytics: (name: string) => void }; __playableLifecycle?: { closed: boolean; paused: boolean } };
 const ink = new Color(126, 30, 25);
+interface HudRect {
+    name: string; position: {x:number;y:number}; size: {x:number;y:number};
+    pivot: {x:number;y:number}; anchorMin: {x:number;y:number}; anchorMax: {x:number;y:number};
+    maxWidth?: number; children: HudRect[];
+}
 
 @ccclass('Playable')
 export class Playable extends Component {
+    @property({ type: Enum({ 'Level 3': 3, 'Level 24': 24 }), displayName: '选择关卡',
+        tooltip: '启动时选择内置关卡；宿主 CustomGameData.levelId 可覆盖，完整 level JSON 优先。修改后重新预览。' })
+    levelId = 3;
+
+    @property({ displayName: '关卡倒计时（秒）', min: 1, max: 180, step: 1,
+        tooltip: '单局倒计时上限，默认 180 秒；宿主 CustomGameData.timeLimit 优先。最终取选定参数、关卡 JSON 时限与 180 秒中的最小值，首次有效选鱼后开始计时。修改后重新预览。' })
+    timeLimit = 180;
+
     private root!: Node;
     private background!: Sprite;
     private trackLayer!: Node;
@@ -36,19 +53,7 @@ export class Playable extends Component {
     private presentation!: JsonAsset;
     private particles: UnityParticles[] = [];
     private trails = new Map<number, UnityParticles>();
-    private arrivals = new Set<number>();
     private bursts = new Set<object>();
-    private scorePopups = new Set<object>();
-    private score!: Label;
-    private scoreValue = 0;
-    private scoreDisplay = 0;
-    private scoreFrom = 0;
-    private scoreTime = 1;
-    private scorePulse = 0;
-    private combo = -1;
-    private comboUntil = -1;
-    private hudPulse = 0;
-    private scoreFlights: { node: Node; star: Node; from: {x:number;y:number}; elapsed:number; value:number; launched:boolean; radius:number;trail?:UnityParticles }[] = [];
     private font?: Font;
     private activeTime = 0;
     private renderDelta = 0;
@@ -57,10 +62,9 @@ export class Playable extends Component {
     private frontLayer!: Node;
     private rearLayer!: Node;
     private timer!: Label;
-    private progress!: Label;
     private caption!: Label;
     private session?: Session;
-    private frames = new Map<number, SpriteFrame>();
+    private fishAtlases = new Map<number, SpriteFrame>();
     private fishNodes = new Map<number, Node>();
     private selected = -1;
     private pointer: { id: number; from: { x: number; y: number }; point: { x: number; y: number }; fish: number; bubble: number; generation: number; revision: number; dragged: boolean } | null = null;
@@ -72,22 +76,32 @@ export class Playable extends Component {
     private alive = true;
     private error = '';
     private readySent = false;
+    private frameWidth = 0;
+    private frameHeight = 0;
     private host = window as Host;
+    private locale = new Localization(sys.languageCode, this.host.__I18N_OVERRIDES__);
+    private adUI?: PlayableAdUI;
+    private guide = new FishGuide(p => {
+        const halfWidth = Math.min(540, view.getVisibleSize().width / 2);
+        return Math.abs(p.x) <= halfWidth - 45 && p.y >= -980 && p.y <= 900;
+    });
+    private guideHand?: UnityMotion;
     private originalPause?: () => void;
     private originalResume?: () => void;
     private readonly hostPause = () => { this.hostPaused = true; this.syncPause(); };
     private readonly hostResume = () => { this.hostPaused = false; this.syncPause(); };
-    private readonly hostClose = () => { this.hostClosed = true; this.pointer = null; this.selected = -1; this.session?.close(); };
+    private readonly hostClose = () => { this.hostClosed = true; this.pointer = null; this.selected = -1; this.session?.close(); this.hideGuide(); this.adUI?.tick(0); };
     private readonly visibility = () => { this.hidden = document.hidden; this.syncPause(); };
 
     onLoad() {
         this.hidden = document.hidden;
         this.hostClosed = this.host.__playableLifecycle?.closed ?? false;
         this.hostPaused = this.host.__playableLifecycle?.paused ?? false;
-        view.setDesignResolutionSize(1080, 2340, ResolutionPolicy.SHOW_ALL);
         this.root = this.node.getChildByName('PlayableRoot')!;
         if (!this.root) throw new Error('Open assets/scenes/Main.scene: authored gameplay nodes are required.');
         this.background = this.root.getChildByName('Unity.GamePlayBg')!.getComponent(Sprite)!;
+        this.refreshViewport();
+        view.on('canvas-resize', this.refreshViewport, this);
         this.trackLayer = this.root.getChildByName('OceanCurrents')!;
         this.rearLayer = this.root.getChildByName('RearFish')!;
         this.filmLayer = this.root.getChildByName('DistanceFilm')!;
@@ -96,8 +110,6 @@ export class Playable extends Component {
         this.effectsLayer = this.root.getChildByName('Unity.MergeEffects')!;
         this.burstLayer = this.root.getChildByName('Unity.BurstEffects')!;
         this.timer = this.find('txt_countdown')!.getComponent(Label)!;
-        this.progress = this.find('txt_fish_count')!.getComponent(Label)!;
-        this.score = this.find('txt_score')!.getComponent(Label)!;
         this.caption = this.text('', 0, -1045, 30, Color.WHITE, this.root, 950, 90);
         input.on(Input.EventType.TOUCH_START, this.touchStart, this);
         input.on(Input.EventType.TOUCH_MOVE, this.touchMove, this);
@@ -118,44 +130,57 @@ export class Playable extends Component {
     }
     private async load() {
         try {
-            const asset = await new Promise<JsonAsset>((resolve, reject) => resources.load('levels/demo', JsonAsset, (e, v) => e ? reject(e) : resolve(v)));
+            const [texts, endCard, levelFail] = await Promise.all([
+                new Promise<JsonAsset>((resolve, reject) => resources.load('bus-ui/texts', JsonAsset, (e, v) => e ? reject(e) : resolve(v))),
+                new Promise<Prefab>((resolve, reject) => resources.load('bus-ui/BusEndCard', Prefab, (e, v) => e ? reject(e) : resolve(v))),
+                new Promise<Prefab>((resolve, reject) => resources.load('bus-ui/BusLevelFail', Prefab, (e, v) => e ? reject(e) : resolve(v)))
+            ]);
             if (!this.alive) return;
-            this.levelSource=new JsonAsset();this.levelSource.json=this.host.CustomGameData?.level as object ?? asset.json;
-            const level = parseLevel(this.host.CustomGameData?.level ?? asset.json, this.host.CustomGameData?.timeLimit ?? 180);
+            this.locale.setTexts(texts.json as TextOverrides, this.host.CustomGameData?.ctaText);
+            this.adUI = new PlayableAdUI({ canvas: () => game.canvas, parent: this.root, endCard, levelFail,
+                active: () => this.alive && this.readySent && !this.error && !this.hostClosed && !this.hidden && !this.hostPaused && !this.session?.paused,
+                bridge: () => typeof this.host.supermagic === 'function' ? () => this.host.supermagic!() : undefined,
+                report: name => this.report(name), locale: this.locale });
+            const request = selectLevel(this.host.CustomGameData, this.levelId);
+            const raw = request.kind === 'inline' ? request.json
+                : (await new Promise<JsonAsset>((resolve, reject) => resources.load(request.path, JsonAsset, (e, v) => e ? reject(e) : resolve(v)))).json;
+            if (!this.alive) return;
+            this.levelSource=new JsonAsset();this.levelSource.json=raw as object;
+            const level = parseLevel(raw, this.host.CustomGameData?.timeLimit ?? this.timeLimit);
             const species = new Set<number>();
             for (const p of level.positions) for (const q of p.queue) for (const s of q) species.add(s);
             for (const c of level.shared) for (const q of c) for (const s of q) species.add(s);
             const loadFrame = (key: string, url: string) => new Promise<void>((resolve, reject) => resources.load(`${url}/spriteFrame`, SpriteFrame, (e, frame) => {
-                if (e) reject(e); else { if (key === 'white' || key.startsWith('fish-') || ['merge-boom', 'bubble-break', 'current'].includes(key)) frame.packable = false; this.art.set(key, frame); resolve(); }
+                if (e) reject(e); else { if (key === 'white' || key.startsWith('fish-') || ['merge-boom', 'bubble-break', 'current', 'guide-finger'].includes(key)) frame.packable = false; this.art.set(key, frame); resolve(); }
             }));
             const loadMotion = (key: string) => new Promise<void>((resolve, reject) => resources.load(`unity/motion/${key}`, JsonAsset, (e, value) => {
                 if (e) reject(e); else { this.animations.set(key, value.json as BakedAnimation); this.motionAssets.set(key, value); resolve(); }
             }));
             await Promise.all([
-                loadFrame('star','unity/ui-source/img_ic_point'),
-                ...Array.from('+0123456789',char=>loadFrame(`digit-${char}`,`unity/ui-source/${char}`)),
                 ...['background', 'info', 'white', 'current'].map(key => loadFrame(key, `unity/ui/${key}`)),
                 new Promise<void>((resolve, reject) => resources.load('unity/effects/bubble-film', EffectAsset, (e, v) => { if (e) reject(e); else { this.filmEffect = v; resolve(); } })),
                 new Promise<void>((resolve, reject) => resources.load('unity/ui/LibreFranklin-Bold', Font, (e, v) => { if (e) reject(e); else { this.font = v; resolve(); } })),
                 new Promise<void>((resolve, reject) => resources.load('unity/motion/bubble-curves', JsonAsset, (e, v) => { if (e) reject(e); else { this.curves = v.json; resolve(); } })),
                 ...Array.from(species, async id => {
-                    await new Promise<void>((resolve, reject) => resources.load(`fish/fish-${id}/spriteFrame`, SpriteFrame, (e, frame) => {
-                        if (e) reject(new Error(`鱼种 ${id} 缺少资源`)); else { this.frames.set(id, frame); resolve(); }
-                    }));
-                    if (resources.getInfoWithPath(`unity/motion/fish-${id}`, JsonAsset)) await Promise.all([loadMotion(`fish-${id}`), loadFrame(`fish-${id}`, `unity/motion/fish-${id}`)]);
+                    if (!resources.getInfoWithPath(`unity/motion/fish-${id}`, JsonAsset)) throw new Error(`鱼种 ${id} 缺少动画资源`);
+                    await Promise.all([loadMotion(`fish-${id}`), loadFrame(`fish-${id}`, `unity/motion/fish-${id}`)]);
+                    this.fishAtlases.set(id, this.art.get(`fish-${id}`)!);
                 }),
                 new Promise<void>((resolve, reject) => resources.load('unity/presentation', JsonAsset, (e, v) => { if (e) reject(e); else { this.presentation = v; resolve(); } })),
-                ...['merge-boom', 'bubble-break'].flatMap(key => [loadMotion(key), loadFrame(key, `unity/motion/${key}`)])
+                ...['merge-boom', 'bubble-break', 'guide-finger'].flatMap(key => [loadMotion(key), loadFrame(key, `unity/motion/${key}`)])
             ]);
             if (!this.alive) return;
             await this.preloadParticles();
             if(!this.alive)return;
             this.applyArt();
-            this.find('txt_title')!.getComponent(Label)!.string = `Level ${level.id}`;
-            const difficulty=this.levelSource.json?.difficulty;
-            this.find('img_level_bg')!.getComponent(Sprite)!.color = difficulty===3 ? new Color(0x5C,0x07,0xBE) : difficulty===2 ? new Color(0xBE,0x06,0x37) : new Color(0x07,0x3C,0xBE);
+            const guideNode = this.makeNode('Unity.GameGuideView', this.root, 200, 200);
+            guideNode.active = false;
+            this.guideHand = guideNode.addComponent(UnityMotion);
+            this.guideHand.autoplay = false; this.guideHand.loop = false;
+            this.guideHand.motion = this.motionAssets.get('guide-finger')!;
+            this.guideHand.atlas = this.art.get('guide-finger')!;
             const water=this.particle('water',0,-850,100,false); water.node.setParent(this.trackLayer);
-            this.session = new Session(level); this.configureFishSizes(); if (this.hostClosed) this.session.close(); this.syncPause(); this.drawTracks(); this.render();
+            this.session = new Session(level); this.refreshViewport(); this.configureFishSizes(); if (this.hostClosed) this.session.close(); this.syncPause(); this.drawTracks(); this.render();
             this.caption.string = '';
             this.report('LOADED');
             if (!this.readySent && !this.hostClosed) { this.readySent = true; this.host.gameReady?.(); window.dispatchEvent(new CustomEvent('bubble-sort:ready')); }
@@ -181,18 +206,9 @@ export class Playable extends Component {
         const l = n.addComponent(Label); l.string = value; l.fontSize = size; l.lineHeight = size * 1.2; l.color = color;
         l.horizontalAlign = Label.HorizontalAlign.CENTER; l.verticalAlign = Label.VerticalAlign.CENTER; l.overflow = Label.Overflow.SHRINK; return l;
     }
-    private image(key: string, x: number, y: number, w: number, h: number, parent: Node, action?: () => void) {
-        const node = this.makeNode(`Art.${key}`, parent, w, h); node.setPosition(x, y);
-        const sprite = node.addComponent(Sprite); sprite.sizeMode = Sprite.SizeMode.CUSTOM;
-        sprite.spriteFrame = this.art.get(key) ?? null;
-        if (action) {
-            node.on(Node.EventType.TOUCH_END, (e: EventTouch) => { e.propagationStopped = true; action(); });
-            node.on(Node.EventType.MOUSE_UP, (e: EventMouse) => { e.propagationStopped = true; if (Date.now() - this.lastTouch > 500) action(); });
-        }
-        return node;
-    }
     private applyArt() {
         const walk = (node: Node) => {
+            if (node.name === 'BusEndCard') return; // Preserve end-card and nested failure label styling.
             if (node.name.startsWith('Art.')) node.getComponent(Sprite)!.spriteFrame = this.art.get(node.name.slice(4)) ?? null;
             const label = node.getComponent(Label);
             // Authored labels retain their exact Unity font (HUD uses Black, dialogs use Bold).
@@ -203,8 +219,54 @@ export class Playable extends Component {
     }
     private drawBackground() {
         // Unity BubbleFishLevelV2.LateUpdate: cover the viewport and retain RGB .812.
-        const scale = Math.max(1080 / 1755, 2340 / 2340);
+        const visible = view.getVisibleSize();
+        const scale = Math.max(visible.width / 1755, visible.height / 2340);
         this.background.node.getComponent(UITransform)!.setContentSize(1755 * scale, 2340 * scale);
+    }
+    private refreshViewport() {
+        const frame = view.getFrameSize();
+        if (frame.width <= 0 || frame.height <= 0) return;
+        if (frame.width !== this.frameWidth || frame.height !== this.frameHeight) {
+            this.frameWidth = frame.width; this.frameHeight = frame.height;
+            // Unity CanvasReferenceResolutionAdapter: contain the board while the
+            // canvas expands along the other axis, so backgrounds fill the screen.
+            const policy = frame.width / frame.height >= 1080 / 2340 ? ResolutionPolicy.FIXED_HEIGHT : ResolutionPolicy.FIXED_WIDTH;
+            view.setDesignResolutionSize(1080, 2340, policy);
+        }
+        this.drawBackground();
+        if (!this.presentation) return;
+        const visible = view.getVisibleSize();
+        const layout = (source: HudRect, parent: Node, pw: number, ph: number, pivot = {x:.5,y:.5}) => {
+            const n = parent.getChildByName(source.name)!;
+            const w = source.maxWidth ? Math.min(pw, source.maxWidth) : pw * (source.anchorMax.x-source.anchorMin.x) + source.size.x;
+            const h = ph * (source.anchorMax.y-source.anchorMin.y) + source.size.y;
+            n.getComponent(UITransform)!.setContentSize(w, h);
+            n.setPosition((source.anchorMin.x+(source.anchorMax.x-source.anchorMin.x)*source.pivot.x-pivot.x)*pw+source.position.x,
+                (source.anchorMin.y+(source.anchorMax.y-source.anchorMin.y)*source.pivot.y-pivot.y)*ph+source.position.y);
+            for (const c of source.children) layout(c, n, w, h, source.pivot);
+        };
+        layout(this.presentation.json!.ui.hud, this.root, visible.width, visible.height);
+        if (this.session) {
+            // With the fish counter removed, rescued fish leave above the viewport.
+            Object.assign(this.session.board.fishHud, {x:0,y:visible.height/2+160});
+        }
+        // Keep the source inner boundaries; extend only the outer dark fills
+        // and vertical coverage when the browser reveals extra canvas area.
+        const edges = this.root.getChildByName('board_edge')!;
+        const sourceEdges = this.presentation.json!.boardEdge, unit = 1/sourceEdges.worldUnitsPerPixel;
+        for (let i = 0; i < edges.children.length; i++) {
+            const edge = edges.children[i], source = sourceEdges.children[i];
+            const edgeUI = edge.getComponent(UITransform)!;
+            edgeUI.height = Math.max(source.size.y*unit, visible.height);
+            for (let j = 0; j < edge.children.length; j++) {
+                const mask = edge.children[j], sourceMask = source.children[j], left = source.position.x < 0;
+                const width = sourceMask.size.x*unit;
+                const inner = edge.position.x+sourceMask.position.x*unit+(left?width/2:-width/2);
+                const outer = left ? Math.min(-visible.width/2, inner-width) : Math.max(visible.width/2, inner+width);
+                mask.getComponent(UITransform)!.setContentSize(Math.abs(outer-inner), Math.max(sourceMask.size.y*unit, visible.height));
+                mask.setPosition((inner+outer)/2-edge.position.x, 0);
+            }
+        }
     }
     private drawTracks() {
         for(const child of [...this.trackLayer.children])if(child.getComponent(UnityCurrent))child.destroy();this.currentNodes=[];
@@ -213,7 +275,9 @@ export class Playable extends Component {
         }
     }
     private configureFishSizes() {
-        for(const [species,frame] of this.frames) this.session!.board.setFishRatio(species,frame.originalSize.height/frame.originalSize.width);
+        // Keep the original square fish interaction canvas; an atlas contains
+        // separate body parts, so its aspect ratio is unrelated to the fish.
+        for(const species of this.fishAtlases.keys()) this.session!.board.setFishRatio(species,1);
     }
     private makeFilm(name:string) { return new UnityFilm(this.makeNode(name,this.filmLayer),this.filmEffect,this.art.get('white')!); }
     private filmSample(elapsed:number,appear:boolean) {
@@ -266,19 +330,8 @@ export class Playable extends Component {
             if(group.elapsed >= this.curves.merge.bubbleHideTime && !this.bursts.has(group)){
                 this.bursts.add(group); this.burst(group.center, this.session!.board.bubbles[group.bubble].radius, group);
             }
-            if(group.elapsed >= FUSION_DURATION && !this.scorePopups.has(group)){
-                this.scorePopups.add(group);this.scorePopup(group.center, this.session!.board.bubbles[group.bubble].radius);
-            }
+
         }
-    }
-    private scorePopup(center: {x:number;y:number}, radius:number) {
-        const n = this.makeNode('ScoreFeedback', this.effectsLayer); n.setPosition(center.x, center.y + radius + 50);
-        this.combo = this.activeTime < this.comboUntil ? this.combo + 1 : 0; this.comboUntil = this.activeTime + 10;
-        n.addComponent(UIOpacity);
-        const value = this.combo < 5 ? 100 + this.combo * 50 : Math.min(1000, 300 + (this.combo - 4) * 100);
-        for (const [i, char] of Array.from(`+${value}`).entries()) this.image(`digit-${char}`, (i - (`+${value}`.length - 1) / 2) * 40, 0, 48, 64, n);
-        const star = this.image('star', center.x, center.y, 90, 90, this.effectsLayer); star.active = false;
-        this.scoreFlights.push({node:n,star,from:{...center},elapsed:0,value,launched:false,radius});
     }
     private tickEffects(dt:number,currentDt=dt) {
         this.currentNodes.forEach((c,i)=>c.sample(currentDt,this.session!.board.belts[i].multiplier));
@@ -299,17 +352,7 @@ export class Playable extends Component {
             trail.follow(node.position.x,node.position.y);
         }
         for(const [id,p] of this.trails)if(!moving.has(id)){p.stopEmission();this.trails.delete(id);}
-        for(let i=this.scoreFlights.length-1;i>=0;i--){const f=this.scoreFlights[i]; f.elapsed+=dt;
-            const t=f.elapsed; f.node.setPosition(f.from.x, f.from.y + f.radius + 50 + 60*(1-Math.pow(1-Math.min(1,t/.5),2)));
-            const transfer=Math.max(0,Math.min(1,(t-.55)/.3));const scale=t<.15?1-Math.pow(1-t/.15,2):transfer<.5?1+.2*smooth(transfer*2):1.2*(1-smooth(transfer*2-1));f.node.setScale(scale,scale,1);f.node.getComponent(UIOpacity)!.opacity=255*(1-smooth(transfer*2-1));
-            if(t>=.85){f.star.active=true;const path=mergeFlight({x:f.from.x,y:f.from.y+f.radius+110},{x:386,y:1115},0,t-.85,1);if(!f.trail)f.trail=this.particle('rewardTrail',path.x,path.y,1,false);f.trail.follow(path.x,path.y);f.star.setPosition(path.x,path.y);f.star.setRotationFromEuler(0,0,(t-.85)*540);
-                if(path.arrived){this.scoreFrom=this.scoreDisplay;this.scoreTime=0;this.scoreValue+=f.value;this.scorePulse=.25;f.trail.stopEmission();this.particle('rewardArrival',386,1115,1);f.node.destroy();f.star.destroy();this.scoreFlights.splice(i,1);}
-            }
-        }
-        this.scoreTime+=dt;this.scoreDisplay=this.scoreFrom+(this.scoreValue-this.scoreFrom)*Math.min(1,this.scoreTime/.2);this.score.string=String(Math.round(this.scoreDisplay));
-        this.scorePulse=Math.max(0,this.scorePulse-dt);const scoreScale=this.scorePulse>.15?1+(.25-this.scorePulse)/.1*.2:1+this.scorePulse/.15*.2;this.find('img_star')!.setScale(scoreScale,scoreScale,1);
-        this.hudPulse=Math.max(0,this.hudPulse-dt);
-        const hud=this.find('img_fish_count')!;const pulse=this.hudPulse>.15?1+( .25-this.hudPulse)/.1*.2:1+this.hudPulse/.15*.2;hud.setScale(pulse,pulse,1);
+
     }
     private render() {
         if (!this.session) return;
@@ -326,25 +369,24 @@ export class Playable extends Component {
         this.timer.string = `${Math.floor(seconds / 60).toString().padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`;
         this.timer.color = seconds < 30 ? Color.RED : ink;
         this.find('transClock')?.getComponent(UnityMotion)?.sample(this.session.started ? this.activeTime : 0);
-        // Source timed-level warning loops over the final ten seconds.
-        const warning=this.find('transWarnEffect');
-        if(warning){warning.active=seconds>0 && seconds<=10 && this.session.state==='playing';if(warning.active)warning.getComponent(UnityMotion)?.sample(this.activeTime);}
 
-        this.progress.string = `${board.total - Math.max(board.eliminated, this.arrivals.size)}`;
         const ended = ['won', 'timeout', 'deadlock', 'closed'].includes(this.session.state);
         if (ended && this.endState !== this.session.state) {
             this.endState = this.session.state;
-            this.report(this.session.state === 'won' ? 'CHALLENGE_SOLVED' : 'CHALLENGE_FAILED');
+            this.cancelInput(); this.hideGuide();
+            if (this.session.state !== 'closed') {
+                this.report(this.session.state === 'won' ? 'CHALLENGE_SOLVED' : 'CHALLENGE_FAILED');
+                this.adUI?.finish(this.session.state as 'won' | 'timeout' | 'deadlock');
+            }
             window.dispatchEvent(new CustomEvent('bubble-sort:ended', { detail: { reason: this.session.state } }));
         }
     }
     private renderFish(p: Pose) {
         let node = this.fishNodes.get(p.id);
-        const animation = this.animations.get(`fish-${p.species}`);
+        const animation = this.animations.get(`fish-${p.species}`)!;
         if (!node) {
             node = this.makeNode(`Fish-${p.id}`, this.frontLayer, 80, 80);
-            if (animation) { const mesh = node.addComponent(UnityMesh); mesh.spriteFrame = this.art.get(`fish-${p.species}`)!; }
-            else { const sprite = node.addComponent(Sprite); sprite.spriteFrame = this.frames.get(p.species)!; sprite.sizeMode = Sprite.SizeMode.CUSTOM; sprite.trim = false; }
+            const mesh = node.addComponent(UnityMesh); mesh.spriteFrame = this.fishAtlases.get(p.species)!;
             node.addComponent(UIOpacity); this.fishNodes.set(p.id, node);
         }
         node.active = true;
@@ -363,9 +405,9 @@ export class Playable extends Component {
             rotation = current[3]; presentationScale = current[2]; alpha = current[7];
             tint = new Color(current[4] * 255, current[5] * 255, current[6] * 255);
         } else if (merge) {
-            const path = mergeFlight(merge.center, FISH_HUD, merge.fishes.indexOf(p.id), merge.elapsed - FUSION_DURATION);
+            const target = this.session!.board.fishHud;
+            const path = mergeFlight(merge.center, target, merge.fishes.indexOf(p.id), merge.elapsed - FUSION_DURATION);
             x=path.x; y=path.y; rotation=path.rotation; presentationScale=1; alpha=path.arrived?0:1;
-            if(path.arrived&&!this.arrivals.has(p.id)) {this.arrivals.add(p.id);this.particle('arrival',FISH_HUD.x,FISH_HUD.y,1);this.hudPulse=.25;}
         } else if (!p.depth && !p.moving) {
             const bubble = this.session!.board.bubbles[p.bubble];
             if (bubble.reveal > 0) {
@@ -382,21 +424,10 @@ export class Playable extends Component {
         node.setPosition(x, y); node.setRotationFromEuler(0, 0, rotation);
         const width = 136 * 1.229412 * this.session!.level.bubbleSize;
         const selected = p.id === this.selected ? 1.1 : 1;
-        const mesh = node.getComponent(UnityMesh);
-        const flying = !!merge && merge.elapsed >= FUSION_DURATION;
-        if (mesh && flying) {
-            mesh.enabled=false; let child=node.getChildByName('HudFish');
-            if(!child){child=this.makeNode('HudFish',node);const sprite=child.addComponent(Sprite);sprite.spriteFrame=this.frames.get(p.species)!;sprite.sizeMode=Sprite.SizeMode.CUSTOM;sprite.trim=false;}
-            child.active=true;const frame=this.frames.get(p.species)!; child.getComponent(UITransform)!.setContentSize(width,width*frame.originalSize.height/frame.originalSize.width);node.setScale(1,1,1);
-        } else if (mesh) {
-            node.setScale(width * presentationScale * selected, width * presentationScale * selected, 1);
-            const child=node.getChildByName('HudFish');if(child)child.active=false;mesh.enabled=true;
-            mesh.color = tint; mesh.sample(animation!, this.activeTime + p.id * .137);
-        } else {
-            node.setScale(presentationScale * selected, presentationScale * selected, 1);
-            const sprite = node.getComponent(Sprite)!, frame = this.frames.get(p.species)!;
-            node.getComponent(UITransform)!.setContentSize(width, width * frame.originalSize.height / frame.originalSize.width); sprite.color = tint;
-        }
+        const mesh = node.getComponent(UnityMesh)!;
+        node.setScale(width * presentationScale * selected, width * presentationScale * selected, 1);
+        mesh.enabled=true; mesh.color = tint;
+        mesh.sample(animation, this.activeTime + p.id * .137);
         node.getComponent(UIOpacity)!.opacity = Math.round(Math.max(0, alpha) * 255);
     }
     update(dt: number) {
@@ -405,10 +436,35 @@ export class Playable extends Component {
         this.renderDelta=this.session.paused||this.hostClosed?0:Math.min(dt,.25); this.session.advance(dt); this.render();
         const effectDt=this.session.paused||this.hostClosed?0:Math.max(0,dt);
         this.tickEffects(Math.min(effectDt,.25),effectDt);
+        this.adUI?.tick(effectDt);
+        this.tickGuide(dt);
+    }
+    private hideGuide() { this.guide.dismiss(); if (this.guideHand) this.guideHand.node.active = false; }
+    private guideActivity() { this.guide.activity(); if (this.guideHand) this.guideHand.node.active = false; }
+    private tickGuide(dt: number) {
+        if (!this.session || !this.guideHand) return;
+        const enabled = this.alive && this.readySent && !this.error && !this.hostClosed && !this.hidden && !this.hostPaused && this.session.acceptsInput;
+        this.guide.tick(dt, this.session.board, enabled, !!this.pointer);
+        const move = this.guide.move, hand = this.guideHand.node;
+        hand.active = !!move;
+        if (!move) return;
+        const from = this.painted.get(move.fish), target = this.session.board.bubbles[move.target];
+        if (!from) { this.hideGuide(); return; }
+        const to = this.session.board.slot(target, move.slot);
+        // GameGuideView.ShowDrag: ready once, 1s InOutSine drag, .5s hold.
+        // Follow the rendered fish position without restarting the gesture.
+        const ready = this.animations.get('guide-finger')!.duration;
+        const time = this.guide.animationTime % (ready + 1 + .5);
+        const progress = Math.max(0, Math.min(1, time - ready));
+        const t = .5 - .5 * Math.cos(progress * Math.PI);
+        hand.setPosition(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t);
+        this.guideHand.sample(Math.min(time, ready));
     }
     private toPoint(e: EventTouch | EventMouse) { const p = e.getUILocation(); const v = this.root.getComponent(UITransform)!.convertToNodeSpaceAR(new Vec3(p.x, p.y, 0)); return { x: v.x, y: v.y }; }
     private down(id: number, p: { x: number; y: number }) {
-        if (!this.session?.acceptsInput || this.pointer || p.y > 950 || p.y < -1040) return;
+        if (!this.session?.acceptsInput || this.pointer) return;
+        this.guideActivity();
+        if (p.y > 950 || p.y < -1040) return;
         const b = this.session.board;
         const fish = b.poses().filter(f => !f.depth && !f.escaping && b.pickable(f.id) && Math.abs(f.x - p.x) < 65 * this.session!.level.bubbleSize && Math.abs(f.y - p.y) < 65 * this.session!.level.bubbleSize).sort((a, c) => distance(a, p) - distance(c, p))[0];
         const target = b.target(p);
@@ -416,10 +472,11 @@ export class Playable extends Component {
     }
     private move(id: number, p: { x: number; y: number }) {
         if (!this.pointer || this.pointer.id !== id || !this.session?.acceptsInput) return;
+        this.guideActivity();
         const press = this.pointer;
         if (!press.dragged && distance(p, press.from) > 15) {
             press.dragged = true; this.selected = -1;
-            if (press.fish >= 0) this.session.board.begin(press.fish, id, press.from);
+            if (press.fish >= 0 && this.session.board.begin(press.fish, id, press.from)) this.adUI?.confirmGameplayInteraction();
         }
         this.session.board.dragTo(id, p); press.point = p;
     }
@@ -428,7 +485,7 @@ export class Playable extends Component {
         this.move(id, p); const press = this.pointer, b = this.session.board; this.pointer = null;
         if (!this.session.acceptsInput) { b.cancel(); return; }
         if (press.dragged) b.drop(id, p);
-        else if (press.fish >= 0 && b.pickable(press.fish)) { this.selected = press.fish; this.session.select(); }
+        else if (press.fish >= 0 && b.pickable(press.fish)) { this.selected = press.fish; this.session.select(); this.adUI?.confirmGameplayInteraction(); }
         else {
             const fish = this.selected; this.selected = -1;
             const target = b.bubbles[press.bubble];
@@ -442,24 +499,26 @@ export class Playable extends Component {
     private mouseDown(e: EventMouse) { if (e.getButton() === 0 && Date.now() - this.lastTouch > 500) this.down(-2, this.toPoint(e)); }
     private mouseMove(e: EventMouse) { if (Date.now() - this.lastTouch > 500) this.move(-2, this.toPoint(e)); }
     private mouseUp(e: EventMouse) { if (e.getButton() === 0 && Date.now() - this.lastTouch > 500) this.up(-2, this.toPoint(e)); }
-    private cancelInput() { this.pointer = null; this.selected = -1; this.session?.board.cancel(); }
+    private cancelInput() { if (this.pointer) this.guideActivity(); this.pointer = null; this.selected = -1; this.session?.board.cancel(); }
     private onHide() { this.hidden = true; this.syncPause(); }
     private onShow() { this.hidden = false; this.syncPause(); }
-    private syncPause() { this.cancelInput(); this.session?.pause(this.hidden || this.hostPaused); }
+    private syncPause() { this.cancelInput(); this.session?.pause(this.hidden || this.hostPaused); this.hideGuide(); this.adUI?.tick(0); }
     private restart() {
         if (!this.session?.restart()) return;
-        for(const p of this.particles)p.node.destroy();this.particles=[];this.trails.clear();this.arrivals.clear();this.bursts.clear();this.scorePopups.clear();
-        for(const f of this.scoreFlights){f.node.destroy();f.star.destroy();}this.scoreFlights=[];this.scoreValue=this.scoreDisplay=this.scoreFrom=0;this.scoreTime=1;this.scorePulse=0;this.combo=-1;this.comboUntil=-1;this.score.string='0';
-        this.painted.clear();this.cancelInput(); this.endState = ''; this.configureFishSizes();
+        this.adUI?.reset(); this.hideGuide();
+        for(const p of this.particles)p.node.destroy();this.particles=[];this.trails.clear();this.bursts.clear();
+        this.painted.clear();this.cancelInput(); this.guide.reset(); this.endState = ''; this.configureFishSizes();
         for (const n of this.fishNodes.values()) n.destroy(); this.fishNodes.clear();
         this.activeTime = 0; for (const v of this.filmNodes.values()) { v.destroy(); } this.filmNodes.clear();
         for (const v of this.movingFilms.values()) { v.destroy(); } this.movingFilms.clear();
         for(const v of this.detachedFilms.values())v.destroy();this.detachedFilms.clear();
         for (const v of this.effectNodes.values()) v.node.destroy(); this.effectNodes.clear();
-        this.particle('water',0,-850,100,false).node.setParent(this.trackLayer);this.drawTracks(); this.report('CHALLENGE_RETRY'); this.render();
+        this.particle('water',0,-850,100,false).node.setParent(this.trackLayer);this.refreshViewport();this.drawTracks(); this.report('CHALLENGE_RETRY'); this.render();
     }
     onDestroy() {
-        this.alive = false; this.session?.close();
+        this.alive = false; this.session?.close(); this.hideGuide();
+        view.off('canvas-resize', this.refreshViewport, this);
+        this.adUI?.dispose();
         for(const v of this.detachedFilms.values())v.destroy();
         for (const v of this.filmNodes.values()) v.destroy();
         for (const v of this.movingFilms.values()) v.destroy();

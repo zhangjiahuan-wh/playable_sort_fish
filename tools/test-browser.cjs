@@ -16,10 +16,12 @@ const reports = [], errors = [], external = [];
 const record = message => { reports.push(message); console.log(message); };
 let browser;
 async function setup(options = {}) {
-    const context = await browser.newContext({ viewport: options.desktop ? { width: 1000, height: 850 } : { width: 360, height: 780 }, hasTouch: !options.desktop, isMobile: !options.desktop });
-    await context.addInitScript(({ limit, preclose }) => {
-        window.__testSignals = { ready: 0, playableReady: 0, ended: [], analytics: [] };
-        window.CustomGameData = limit ? { timeLimit: limit } : {};
+    const context = await browser.newContext({ viewport: options.desktop ? { width: 1000, height: 850 } : (options.viewport || { width: 360, height: 780 }), hasTouch: !options.desktop, isMobile: !options.desktop, locale: options.language || options.locale || 'en-US' });
+    await context.addInitScript(({ limit, preclose, level, overrides, bridge }) => {
+        window.__testSignals = { ready: 0, playableReady: 0, ended: [], analytics: [], downloads: 0 };
+        window.CustomGameData = { ...(limit ? { timeLimit: limit } : {}), ...(level ? { level } : {}) };
+        window.__I18N_OVERRIDES__ = overrides;
+        if (bridge) window.supermagic = () => window.__testSignals.downloads++;
         window.addEventListener('bubble-sort:ready', () => window.__testSignals.ready++);
         window.addEventListener('playable:ready', () => window.__testSignals.playableReady++);
         window.addEventListener('bubble-sort:ended', e => window.__testSignals.ended.push(e.detail.reason));
@@ -27,7 +29,7 @@ async function setup(options = {}) {
             window.__testSignals.analytics.push(e.detail.name);
             if (preclose && e.detail.name === 'LOADING') queueMicrotask(() => window.gameClose());
         });
-    }, { limit: options.limit, preclose: options.preclose });
+    }, { limit: options.limit, preclose: options.preclose, level: options.level || JSON.parse(fs.readFileSync(path.join(root, 'tests/fixtures/board-regression.json'), 'utf8')), overrides: options.overrides, bridge: options.bridge !== false });
     await context.route('**/*', route => {
         const u = route.request().url();
         if (/^(file|blob|data):/.test(u)) return route.continue();
@@ -50,7 +52,7 @@ async function state(t) {
     return t.frame.evaluate(() => {
         const c = cc.director.getScene().getChildByName('Canvas').getComponent('Playable'), s = c.session, b = s.board;
         const effects = [...c.effectNodes.values()];
-        return { state: s.state, started: s.started, remaining: s.remaining, budget: s.remainingBudget, selected: c.selected, pointer: !!c.pointer, drag: !!b.drag, eliminated: b.eliminated, total: b.total, stable: b.stable, moves: b.moves.length, phase: b.belts.map(b => b.travel), bubbles: b.bubbles.map(b => ({ id: b.id, type: b.type, visible: b.visible, phase: b.phase, center: b.center, radius: b.radius, front: b.front })), poses: b.poses(), signals: window.__testSignals, hasResult: !!c.find('Result'), fishNodes: c.fishNodes.size, error: c.error,
+        return { state: s.state, started: s.started, remaining: s.remaining, budget: s.remainingBudget, selected: c.selected, pointer: !!c.pointer, drag: !!b.drag, eliminated: b.eliminated, total: b.total, stable: b.stable, moves: b.moves.length, phase: b.belts.map(b => b.travel), bubbles: b.bubbles.map(b => ({ id: b.id, type: b.type, visible: b.visible, phase: b.phase, center: b.center, radius: b.radius, front: b.front })), poses: b.poses(), signals: window.__testSignals, hasResult: !!document.querySelector('#fish-result:not([hidden])'), fishNodes: c.fishNodes.size, error: c.error,
             effects: { count: effects.length, particles: effects.some(e => e.particles.particleCount > 0), order: effects.every(e => e.node.parent.name === 'Unity.BurstEffects' && e.particles.node.parent.name === 'Unity.BurstEffects'), oneShot: effects.every(e => e.particles.emitters.every(em => [...em.burst].every(k => k < 1000))) } };
     });
 }
@@ -78,25 +80,40 @@ async function settled(t) { await t.frame.waitForFunction(() => cc.director.getS
     const artState = () => t.frame.evaluate(() => {
         const c = cc.director.getScene().getChildByName('Canvas').getComponent('Playable');
         const mesh = [...c.fishNodes.values()][0].getComponent('UnityMesh');
-        return { mesh: mesh.geometry[0].v, atlasWidth: mesh.spriteFrame.texture.width, filmUV: [...c.filmNodes.values()][0].node.getComponent(cc.Sprite).spriteFrame.uv, motions: c.animations.size, activeTime: c.activeTime };
+        return { mesh: mesh.geometry[0].v, atlasWidth: mesh.spriteFrame.texture.width, filmUV: [...c.filmNodes.values()][0].node.getComponent(cc.Sprite).spriteFrame.uv, motions: [...c.animations.keys()].sort(), activeTime: c.activeTime };
     });
-    const artBefore = await artState(); await t.page.waitForTimeout(230); const artAfter = await artState();
-    assert.ok(artBefore.atlasWidth >= 128); assert.equal(artBefore.motions, 9);
+    const artBefore = await artState();
+    await t.frame.waitForFunction(before => { const c = cc.director.getScene().getChildByName('Canvas').getComponent('Playable'); return JSON.stringify([...c.fishNodes.values()][0].getComponent('UnityMesh').geometry[0].v) !== JSON.stringify(before); }, artBefore.mesh);
+    const artAfter = await artState();
+    assert.ok(artBefore.atlasWidth >= 128);
+    for (const motion of [...new Set(s.poses.map(p => `fish-${p.species}`)), 'merge-boom', 'bubble-break', 'guide-finger']) {
+        assert.ok(artBefore.motions.includes(motion), `required animation missing: ${motion}`);
+    }
     assert.notDeepEqual(artBefore.mesh, artAfter.mesh, 'original fish mesh must animate');
     assert.equal(Math.min(...artBefore.filmUV), 0); assert.equal(Math.max(...artBefore.filmUV), 1);
     assert.equal(s.hasResult, false);
-    record('Unity art: original atlas meshes animate, nine fish/effect motions loaded, film UV keeps full original domain');
+    assert.equal(await t.page.locator('#fish-download').isVisible(), true);
+    await t.page.locator('#fish-download').click();
+    assert.equal((await state(t)).signals.downloads, 0, 'CTA alone must not unlock downloads');
+    await t.frame.evaluate(() => document.querySelector('#fish-download').click());
+    assert.equal((await state(t)).signals.downloads, 0, 'synthetic CTA must not navigate');
+    record('Unity art: original atlas meshes animate, required fish/effect/guide motions loaded, film UV keeps full original domain');
     await tap(t, { x: 490, y: 560 }); assert.equal((await state(t)).started, false);
     const fish = s.bubbles[0].front[0];
     await tap(t, s.poses.find(p => p.id === fish)); assert.equal((await state(t)).selected, fish);
+    await t.page.locator('#fish-download').click();
+    assert.equal((await state(t)).signals.downloads, 1, 'separate footer CTA calls the platform once');
+    assert.equal((await state(t)).pointer, false);
+    await t.frame.evaluate(() => document.querySelector('#fish-download').click());
+    assert.equal((await state(t)).signals.downloads, 1);
     await tap(t, s.bubbles[3].center); await settled(t); assert.ok((await state(t)).bubbles[3].front.includes(fish));
     await t.frame.evaluate(() => cc.director.getScene().getChildByName('Canvas').getComponent('Playable').restart()); s = await state(t); assert.equal(s.bubbles[3].front.length, 0); assert.ok(s.budget < 180);
     const f2 = s.bubbles[0].front[0]; await drag(t, s.poses.find(p => p.id === f2), s.bubbles[4].center); await settled(t); assert.ok((await state(t)).bubbles[4].front.includes(f2));
     await t.frame.evaluate(() => pauseGame()); s = await state(t); await t.page.waitForTimeout(400); let paused = await state(t); assert.equal(paused.remaining, s.remaining); assert.deepEqual(paused.phase, s.phase);
-    const still = await artState(); await t.page.waitForTimeout(180); assert.deepEqual(await artState(), still);
+    const still = await artState(); await t.page.waitForTimeout(180); assert.deepEqual(await artState(), still); assert.equal(await t.page.locator('#fish-ad-ui').isVisible(), false);
     await t.frame.evaluate(() => resumeGame()); await t.page.waitForTimeout(150); assert.ok((await state(t)).remaining < s.remaining);
     await t.page.screenshot({ path: path.join(outputs, 'desktop.png') });
-    await t.frame.evaluate(() => { gameClose(); gameClose(); gameStart(); resumeGame(); }); await t.page.waitForTimeout(100); s = await state(t); assert.equal(s.state, 'closed'); assert.deepEqual(s.signals.ended, ['closed']);
+    await t.frame.evaluate(() => { gameClose(); gameClose(); gameStart(); resumeGame(); }); await t.page.waitForTimeout(100); s = await state(t); assert.equal(s.state, 'closed'); assert.deepEqual(s.signals.ended, ['closed']); assert.equal(await t.page.locator('#fish-ad-ui').isVisible(), false);
     await tap(t, { x: 0, y: -175 }); assert.equal((await state(t)).state, 'closed');
     record('Desktop: blank clicks, click transfer, drag, restart budget, pause/resume, close terminal and idempotent'); await t.context.close();
 
@@ -121,17 +138,67 @@ async function settled(t) { await t.frame.waitForFunction(() => cc.director.getS
         }
     }
     await t.frame.waitForFunction(() => cc.director.getScene().getChildByName('Canvas').getComponent('Playable').session.state === 'won');
-    s = await state(t); assert.equal(s.eliminated, 21); assert.deepEqual(s.signals.ended, ['won']); assert.equal(s.hasResult, false); assert.ok(burstFrames > 0 && particleFrames > 0);
+    await t.frame.evaluate(() => pauseGame());
+    const delay = await t.frame.evaluate(() => cc.director.getScene().getChildByName('Canvas').getComponent('Playable').adUI.elapsed);
+    await t.page.waitForTimeout(300);
+    assert.equal(await t.frame.evaluate(() => cc.director.getScene().getChildByName('Canvas').getComponent('Playable').adUI.elapsed), delay);
+    assert.equal(await t.page.locator('#fish-ad-ui').isVisible(), false);
+    await t.frame.evaluate(() => resumeGame());
+    await t.page.locator('#fish-result').waitFor({ state: 'visible' });
+    s = await state(t); assert.equal(s.eliminated, 21); assert.deepEqual(s.signals.ended, ['won']); assert.equal(s.hasResult, true); assert.ok(burstFrames > 0 && particleFrames > 0);
     await t.page.screenshot({ path: path.join(outputs, 'mobile-win.png') });
-    record('360×780 mobile touch: 21 fish cleared through rear queues and both conveyors; natural burst particles behind fish without repeated one-shot emissions; no settlement UI'); await t.context.close();
+    assert.equal(await t.page.locator('#fish-result-title').innerText(), 'ONLY 1% WIN ON THE FIRST TRY!');
+    assert.equal(await t.page.locator('#fish-download').isVisible(), false, 'footer CTA stays hidden during settlement');
+    assert.equal(s.signals.analytics.filter(n => n === 'END_CARD_SHOWN').length, 1);
+    await t.page.locator('#fish-end-download').waitFor({state:'visible'});
+    await t.page.locator('#fish-end-download').tap({force:true}); assert.equal((await state(t)).signals.downloads, 1);
+    await t.frame.evaluate(() => { gameClose(); resumeGame(); });
+    assert.equal(await t.page.locator('#fish-ad-ui').isVisible(), false);
+    record('360×780 mobile touch: 21 fish cleared through rear queues and both conveyors; natural burst particles behind fish without repeated one-shot emissions; localized settlement and download CTA'); await t.context.close();
 
     t = await setup({ limit: 1.5, iframe: true }); s = await state(t); assert.ok(s.remaining <= 1.5);
     await t.page.screenshot({ path: path.join(outputs, 'mobile-iframe.png') });
     await tap(t, s.poses.find(p => p.id === s.bubbles[0].front[0]));
     await t.frame.waitForFunction(() => cc.director.getScene().getChildByName('Canvas').getComponent('Playable').session.state === 'timeout');
     s = await state(t); assert.equal(s.remaining, 0); assert.deepEqual(s.signals.ended, ['timeout']);
-    assert.equal(s.hasResult, false);
-    record('360×780 iframe: touch coordinates and configurable short timeout without settlement UI'); await t.context.close();
+    assert.equal(await t.frame.locator('#fish-download').isVisible(), false, 'footer CTA hides when failure starts');
+    await t.frame.locator('#fish-result').waitFor({state:'visible'});
+    assert.equal(await t.frame.locator('#fish-download').isVisible(), false, 'footer CTA stays hidden after failure');
+    assert.equal(await t.frame.locator('#fish-result-title').innerText(), 'ONLY 1% WIN ON THE FIRST TRY!');
+    await t.frame.locator('#fish-end-download').waitFor({state:'visible'});
+    await t.frame.locator('#fish-end-download').tap({force:true}); assert.equal((await state(t)).signals.downloads, 1);
+    record('360×780 iframe: touch coordinates and configurable short timeout with settlement and download CTA'); await t.context.close();
+
+    const blocked = { id: 8, type: 2, version: 2, bubbleSize: 1, positions: [
+        {id:0,type:1,x:-220,y:0,queue:[[1,2,1]]}, {id:1,type:1,x:220,y:0,queue:[[2,1,2]]}
+    ] };
+    t = await setup({ level: blocked, language: 'zh-Hant-HK', bridge: false });
+    await t.page.locator('#fish-result').waitFor({state:'visible'});
+    assert.equal((await state(t)).state, 'deadlock');
+    assert.equal(await t.page.locator('#fish-result-title').innerText(), require('../assets/resources/bus-ui/texts.json').end_card_title['zh-tw']);
+    assert.equal(await t.page.locator('#fish-end-download').innerText(), '立即下載');
+    await t.page.locator('#fish-end-download').waitFor({state:'visible'});
+    await t.page.locator('#fish-end-download').tap({force:true}); assert.equal((await state(t)).signals.downloads, 0);
+    await t.page.screenshot({path:path.join(outputs,'traditional-deadlock.png')});
+    await t.context.close();
+    for (const opt of [ {locale:'ja-JP', viewport:{width:320,height:568}, expected:'もっと遊ぶ'},
+        {locale:'ar-SA', expected:'واصل اللعب', rtl:true},
+        {locale:'xx-XX', expected:'PLAY MORE'},
+        {language:'zh-Hans-TW', expected:'体验更多', overrides:{play_more:{'zh-cn':'体验更多'}}} ]) {
+        t = await setup(opt);
+        assert.equal(await t.page.locator('#fish-download').innerText(), opt.expected);
+        assert.equal(await t.page.locator('#fish-ad-ui').getAttribute('dir'), opt.rtl ? 'rtl' : 'ltr');
+        const box = await t.page.locator('#fish-download').boundingBox();
+        assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= 361 && box.y + box.height <= 781);
+        if (opt.rtl) await t.page.screenshot({path:path.join(outputs,'arabic.png')});
+        await t.page.setViewportSize({width:780,height:360});
+        await t.page.waitForTimeout(100);
+        const landscape = await t.page.locator('#fish-download').boundingBox();
+        assert.ok(landscape.x >= 0 && landscape.y >= 0 && landscape.x + landscape.width <= 781 && landscape.y + landscape.height <= 361);
+        if (opt.locale === 'ja-JP') await t.page.screenshot({path:path.join(outputs,'landscape.png')});
+        await t.context.close();
+    }
+    record('Deadlock settlement, Traditional Chinese, Japanese, Arabic RTL, English fallback and explicit locale override');
 
     t = await setup({ preclose: true }); s = await state(t); assert.equal(s.state, 'closed'); assert.equal(s.signals.ready, 0); assert.equal(s.signals.playableReady, 0);
     record('Host close before engine load remains closed and never reports ready'); await t.context.close();

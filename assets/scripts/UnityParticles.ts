@@ -22,7 +22,7 @@ export class UnityParticles extends Component {
     private elapsed = 0;
     private randomState = 1729;
     private origin = { x: 0, y: 0 };
-    private last = { x: 0, y: 0 };
+    private last: { x: number; y: number } | null = null;
     private loading = false;
     private initialized = false;
     private materials: Material[] = [];
@@ -75,17 +75,20 @@ export class UnityParticles extends Component {
             if (this.previewed !== this.previewTime) { this.reset(); this.tick(this.previewTime); this.previewed = this.previewTime; }
         } else if (this.autoplay) this.tick(dt);
     }
-    reset() { this.elapsed = 0; this.stopped = false; this.randomState = 1729; for(const t of this.trails)t.points.length=0; for (const e of this.emitters) { e.particles.length = 0; e.rate = e.distance = 0; e.burst.clear(); } }
+    reset() { this.elapsed = 0; this.last = null; this.stopped = false; this.randomState = 1729; for(const t of this.trails)t.points.length=0; for (const e of this.emitters) { e.particles.length = 0; e.rate = e.distance = 0; e.burst.clear(); } }
     stopEmission() { this.stopped = true; }
     follow(x: number, y: number) { this.origin = { x, y }; }
     private random() { this.randomState = (Math.imul(this.randomState, 1664525) + 1013904223) | 0; return (this.randomState >>> 0) / 4294967296; }
     tick(dt: number) {
         if (!this.initialized) return;
         if (dt > 0) {
-            const distance = Math.hypot(this.origin.x - this.last.x, this.origin.y - this.last.y);
+            // A new effect starts at its anchor; only interpolate actual movement
+            // after the first simulated tick, never from the scene origin.
+            const last = this.last ?? this.origin;
+            const distance = Math.hypot(this.origin.x - last.x, this.origin.y - last.y);
             const steps = Math.max(1, Math.ceil(dt * 60)), step = dt / steps;
             const destination={...this.origin};
-            for (let k = 0; k < steps; k++){this.origin={x:this.last.x+(destination.x-this.last.x)*(k+1)/steps,y:this.last.y+(destination.y-this.last.y)*(k+1)/steps};this.simulate(step, distance / steps);}
+            for (let k = 0; k < steps; k++){this.origin={x:last.x+(destination.x-last.x)*(k+1)/steps,y:last.y+(destination.y-last.y)*(k+1)/steps};this.simulate(step, distance / steps);}
             this.last = { ...this.origin };
             for(const t of this.trails) {
                 for(const p of t.points)p.age+=dt;

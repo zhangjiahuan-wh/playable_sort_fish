@@ -42,7 +42,7 @@ Unity：`/Users/liuwankun/unity-sort-fish/SortFish`。
 - `CustomGameData.maxClickCount=0`，普通点击不跳转；允许启动前传入关卡和较短时限。
 - ready 改由 `bubble-sort:ready` 驱动并去重，在棋盘和所需鱼图加载后发送 `playable:ready`，不在 window.load 就误报。
 - `pauseGame`/`resumeGame`、`playable:pause/resume/start/close` 和 `gameClose` 对接实际 Session；头部保存早于引擎启动的宿主状态。
-- 可选复用模板已有 ALPlayableAnalytics，未引入独立 SDK。未配置具体渠道、落地页或新增下载按钮。
+- 可选复用模板已有 ALPlayableAnalytics，未引入独立 SDK。未配置具体渠道或落地页；后续按 [广告 UI](../002-playable-ad-ui.md) 新增下载入口并调用宿主 supermagic。
 
 这些改动只发生在当前工程副本。Creator 的 web-mobile 通用构建与浏览器替身测试能证明本包可独立运行，不能证明未知广告渠道已审核通过。
 
