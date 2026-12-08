@@ -6,6 +6,8 @@ library/
 temp/
 local/
 build/
+output/
+records/
 profiles/
 native
 #//////////////////////////

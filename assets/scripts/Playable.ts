@@ -170,7 +170,8 @@ export class Playable extends Component {
     private async preloadParticles(){
         const paths=new Set<string>();
         for(const p of Object.values(this.presentation.json!.particles) as any[]) {for(const s of p.systems)for(const path of Object.values(s.material.textures) as string[])paths.add(path);for(const t of p.trails??[])if(t.material.texture)paths.add(t.material.texture);}
-        await Promise.all([...paths].map(path=>new Promise<void>((resolve,reject)=>resources.load(`${path}/spriteFrame`,SpriteFrame,(e,v)=>{if(e)reject(e);else{v.packable=false;resolve();}}))));
+        // Creator's release transform assumes array spread operands are arrays; Set must be materialized explicitly.
+        await Promise.all(Array.from(paths).map(path=>new Promise<void>((resolve,reject)=>resources.load(`${path}/spriteFrame`,SpriteFrame,(e,v)=>{if(e)reject(e);else{v.packable=false;resolve();}}))));
         await new Promise<void>((resolve,reject)=>resources.load('unity/effects/source-particle',EffectAsset,e=>e?reject(e):resolve()));
     }
     private report(name: string) { if (this.host.__playableAdapter) this.host.__playableAdapter.trackAnalytics(name); else this.host.ALPlayableAnalytics?.trackEvent?.(name); }

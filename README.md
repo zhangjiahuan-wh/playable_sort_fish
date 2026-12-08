@@ -6,7 +6,7 @@
 
 ## 在 Creator 中预览和调整
 
-本轮只更新 **Creator 工程**，没有重新导出 HTML。旧 `build/playable/playable_sort_fish.html` 仍是上一轮版本，不能用它检查本轮效果。
+开发时直接预览 **Creator 工程**。正式单文件 HTML 使用下方 `export:playable` 流程；`output/` 中按时间保存的包与同版 `records/` 对应。旧 `build/playable/playable_sort_fish.html` 由历史构建入口生成，不能用它判断最新导出效果。
 
 1. 用 **Cocos Creator 3.8.7** 打开本目录，打开 `assets/scenes/Main.scene`，点击预览。
 2. `Canvas/PlayableRoot` 中可直接编辑背景、源 HUD、洋流和棋盘预览；运行时会关闭 `BoardPreview (Scene only)`，使用 JSON 创建真正可交互的棋盘。
@@ -35,9 +35,33 @@ npm run author:scene        # 重建可编辑 Main.scene（会覆盖该场景）
 
 当前仍有视觉近似，**不视为逐像素还原完成**：洋流缺失源主贴图，屏幕抓取折射以静态源背景代替；部分粒子噪声、3D 发射形状/投影、Add 材质分支未完全等同 Unity。详细验证和边界见 [验证记录](docs/specs/001-unity-v2-core/verification.md)。
 
-## 后续导出
+## 单文件 HTML 导出
 
-插件 `playable-ads-adapter` 1.3.10 已保留在工程内。恢复导出工作时可使用 `npm run build`、`npm run check:size`、`npm run test:browser`，重新验证新的 HTML。当前暂缓 5 MB 门槛，不把历史 HTML 验证当作本轮工程验证。
+保存代码、场景和资源后，在工程根目录运行：
+
+```sh
+npm run export:playable
+```
+
+该入口固定磁盘上已保存的工程内容，不包含 Creator 尚未保存的编辑。复制到 `temp/playable-export/<时间版本>/project/`，使用 Creator 3.8.7 CLI 构建 Web Mobile，然后在独立进程调用固定原核心的 `playable-ads-adapter` 1.3.10。导出副本不注册原插件自动封装钩子，避免重复导出；保留现有宿主桥接、二进制加载修复和美术许可声明。原工程、原图与旧包均不覆盖。
+
+默认 `EXPORT_OPTIMIZATION=lossless`：仅在导出副本中移除已保存关卡未使用且未被场景／预制体／材质等显式引用的静态鱼图；PNG 尝试转为体积更小的无损 WebP，逐图校验全部 RGBA 像素（含透明处 RGB）、尺寸和透明度完全一致。保留原 UUID、SpriteFrame/UV、动画数据、帧率和粒子参数。图片编码需要 Python 3 + Pillow（带 WebP 支持），可用 `PYTHON` 指定解释器。
+
+- `EXPORT_OPTIMIZATION=none npm run export:playable`：保留所有原图与鱼种的基准包。
+- `npm run export:playable`：默认无损压缩包。
+- `EXPORT_OPTIMIZATION=compact npm run export:playable`：在上述基础上，背景使用质量 90、静态鱼图（消除后的 HUD 飞鱼／无动画鱼的备用图）使用质量 95 的有损 WebP；仍保留原分辨率和精确透明度。游动鱼动画图集、UI 和特效保持无损；逐图记录透明度验证和有损图片的颜色误差，是否低于 5 MB 以实际报告为准。
+
+优化包只保证已保存关卡和保留资源对应的鱼种。宿主注入新 JSON 时，鱼种必须在该包的 `optimization.json` 中；改用新鱼种先保存关卡再重新导出（需要动画时先重新导入 Unity 动画）。源工程仍保留 1–64 静态鱼图。
+
+脚本核对内嵌资源集合和逐项字节，检查 HTML 无外链脚本／样式，再在桌面 Chrome 的独立文件中验证：真实鼠标／触摸搬鱼、全部21鱼通关、后层与大小传送带、自然破泡粒子及层级、无胜负结算界面、暂停恢复、短时限 iframe 和加载前关闭；额外资源请求被拦截并要求为零。这些是桌面自动化验证，不能代替 Android／iOS 真机与广告平台验收。
+
+- `output/<YYYYMMDD-HHmmss>/playable_sort_fish.html`：验证通过的单文件，时间采用 Asia/Shanghai。
+- `records/<相同版本>/`：资源 manifest、HTML SHA256、日志、截图、验证记录和优化前冻结输入；优化包还有 `optimization.json`，记录鱼种裁减和逐图编码／校验；同版本拒绝覆盖。
+- `temp/playable-export/<版本>/`：中间构建或失败候选；验证失败不会写入正式 output。
+
+包体是否低于 **5,000,000 字节**会写入报告，超限仍可导出。需要硬性门槛时设置 `ENFORCE_SIZE=1`。Creator 可执行文件使用 `COCOS_CREATOR` 指定；Windows／非默认安装位置需设置该值。浏览器验证依赖 Playwright 与 Chrome，可设置 `PLAYWRIGHT_MODULE`、`CHROME_PATH`。本次跨平台分支不代表 Windows 已实测。
+
+`npm run test:browser` 默认验证历史 `build/playable/playable_sort_fish.html`。验证指定文件时设置 `PLAYABLE_HTML`，可用 `PLAYABLE_REPORT_DIR` 指定证据目录。`npm run build`／`check:size` 保留原 Creator 插件钩子方式，日常正式导出使用 `export:playable`。
 
 ## 后续配置 JSON
 

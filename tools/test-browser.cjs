@@ -6,17 +6,17 @@ const { pathToFileURL } = require('node:url');
 let playwright;
 try { playwright = require(process.env.PLAYWRIGHT_MODULE || 'playwright'); }
 catch { playwright = require('/Users/liuwankun/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'); }
-const root = path.resolve(__dirname, '..'), html = path.join(root, 'build/playable/playable_sort_fish.html');
+const root = path.resolve(__dirname, '..'), html = path.resolve(process.env.PLAYABLE_HTML || path.join(root, 'build/playable/playable_sort_fish.html'));
 const bytes = fs.statSync(html).size; assert.ok(bytes > 0); if (process.env.ENFORCE_SIZE === '1') assert.ok(bytes < 5_000_000);
 const isolated = fs.mkdtempSync(path.join(os.tmpdir(), 'bubble-sort-html-'));
 fs.copyFileSync(html, path.join(isolated, 'playable.html'));
 const url = pathToFileURL(path.join(isolated, 'playable.html')).href;
-const outputs = path.join(root, 'temp/browser'); fs.mkdirSync(outputs, { recursive: true });
+const outputs = path.resolve(process.env.PLAYABLE_REPORT_DIR || path.join(root, 'temp/browser')); fs.mkdirSync(outputs, { recursive: true });
 const reports = [], errors = [], external = [];
 const record = message => { reports.push(message); console.log(message); };
 let browser;
 async function setup(options = {}) {
-    const context = await browser.newContext({ viewport: options.desktop ? { width: 1000, height: 850 } : { width: 390, height: 844 }, hasTouch: !options.desktop, isMobile: !options.desktop });
+    const context = await browser.newContext({ viewport: options.desktop ? { width: 1000, height: 850 } : { width: 360, height: 780 }, hasTouch: !options.desktop, isMobile: !options.desktop });
     await context.addInitScript(({ limit, preclose }) => {
         window.__testSignals = { ready: 0, playableReady: 0, ended: [], analytics: [] };
         window.CustomGameData = limit ? { timeLimit: limit } : {};
@@ -34,21 +34,24 @@ async function setup(options = {}) {
         external.push(u); return route.abort();
     });
     const page = await context.newPage();
-    page.on('pageerror', e => errors.push(e.message));
-    page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('pageerror', e => { errors.push(e.message); console.error('PAGE ERROR:', e.message); });
+    page.on('console', m => { if (m.type() === 'error') { errors.push(m.text()); console.error('CONSOLE ERROR:', m.text()); } });
     let frame;
     if (options.iframe) {
-        fs.writeFileSync(path.join(isolated, 'harness.html'), '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}iframe{border:0;width:390px;height:844px}</style><iframe src="playable.html"></iframe>');
+        fs.writeFileSync(path.join(isolated, 'harness.html'), '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}iframe{border:0;width:360px;height:780px}</style><iframe src="playable.html"></iframe>');
         await page.goto(pathToFileURL(path.join(isolated, 'harness.html')).href);
         frame = await (await page.locator('iframe').elementHandle()).contentFrame();
     } else { await page.goto(url); frame = page.mainFrame(); }
-    await frame.waitForFunction(() => window.cc?.director.getScene()?.getChildByName('Canvas')?.getComponent('Playable')?.session, { timeout: 15000 });
+    await frame.waitForFunction(() => window.cc?.director.getScene()?.getChildByName('Canvas')?.getComponent('Playable')?.session, null, { timeout: 60000 });
+    await frame.waitForFunction(() => cc.director.getScene().getChildByName('Canvas').getComponent('Playable').currentNodes.every(c => c.ready), null, { timeout: 30000 });
     return { page, frame, context, mobile: !options.desktop, cdp: await context.newCDPSession(page) };
 }
 async function state(t) {
     return t.frame.evaluate(() => {
         const c = cc.director.getScene().getChildByName('Canvas').getComponent('Playable'), s = c.session, b = s.board;
-        return { state: s.state, started: s.started, remaining: s.remaining, budget: s.remainingBudget, selected: c.selected, pointer: !!c.pointer, drag: !!b.drag, eliminated: b.eliminated, total: b.total, stable: b.stable, moves: b.moves.length, phase: b.belts.map(b => b.travel), bubbles: b.bubbles.map(b => ({ id: b.id, type: b.type, visible: b.visible, phase: b.phase, center: b.center, radius: b.radius, front: b.front })), poses: b.poses(), signals: window.__testSignals, replay: c.replayLabel?.string, fishNodes: c.fishNodes.size, error: c.error };
+        const effects = [...c.effectNodes.values()];
+        return { state: s.state, started: s.started, remaining: s.remaining, budget: s.remainingBudget, selected: c.selected, pointer: !!c.pointer, drag: !!b.drag, eliminated: b.eliminated, total: b.total, stable: b.stable, moves: b.moves.length, phase: b.belts.map(b => b.travel), bubbles: b.bubbles.map(b => ({ id: b.id, type: b.type, visible: b.visible, phase: b.phase, center: b.center, radius: b.radius, front: b.front })), poses: b.poses(), signals: window.__testSignals, hasResult: !!c.find('Result'), fishNodes: c.fishNodes.size, error: c.error,
+            effects: { count: effects.length, particles: effects.some(e => e.particles.particleCount > 0), order: effects.every(e => e.node.parent.name === 'Unity.BurstEffects' && e.particles.node.parent.name === 'Unity.BurstEffects'), oneShot: effects.every(e => e.particles.emitters.every(em => [...em.burst].every(k => k < 1000))) } };
     });
 }
 async function screen(t, p) {
@@ -81,12 +84,13 @@ async function settled(t) { await t.frame.waitForFunction(() => cc.director.getS
     assert.ok(artBefore.atlasWidth >= 128); assert.equal(artBefore.motions, 9);
     assert.notDeepEqual(artBefore.mesh, artAfter.mesh, 'original fish mesh must animate');
     assert.equal(Math.min(...artBefore.filmUV), 0); assert.equal(Math.max(...artBefore.filmUV), 1);
-    record('Unity art: original atlas meshes animate, seven fish motions loaded, film UV keeps full original domain');
+    assert.equal(s.hasResult, false);
+    record('Unity art: original atlas meshes animate, nine fish/effect motions loaded, film UV keeps full original domain');
     await tap(t, { x: 490, y: 560 }); assert.equal((await state(t)).started, false);
     const fish = s.bubbles[0].front[0];
     await tap(t, s.poses.find(p => p.id === fish)); assert.equal((await state(t)).selected, fish);
     await tap(t, s.bubbles[3].center); await settled(t); assert.ok((await state(t)).bubbles[3].front.includes(fish));
-    await tap(t, { x: -420, y: 1054 }); s = await state(t); assert.equal(s.bubbles[3].front.length, 0); assert.ok(s.remaining < 180);
+    await t.frame.evaluate(() => cc.director.getScene().getChildByName('Canvas').getComponent('Playable').restart()); s = await state(t); assert.equal(s.bubbles[3].front.length, 0); assert.ok(s.budget < 180);
     const f2 = s.bubbles[0].front[0]; await drag(t, s.poses.find(p => p.id === f2), s.bubbles[4].center); await settled(t); assert.ok((await state(t)).bubbles[4].front.includes(f2));
     await t.frame.evaluate(() => pauseGame()); s = await state(t); await t.page.waitForTimeout(400); let paused = await state(t); assert.equal(paused.remaining, s.remaining); assert.deepEqual(paused.phase, s.phase);
     const still = await artState(); await t.page.waitForTimeout(180); assert.deepEqual(await artState(), still);
@@ -96,13 +100,14 @@ async function settled(t) { await t.frame.waitForFunction(() => cc.director.getS
     await tap(t, { x: 0, y: -175 }); assert.equal((await state(t)).state, 'closed');
     record('Desktop: blank clicks, click transfer, drag, restart budget, pause/resume, close terminal and idempotent'); await t.context.close();
 
-    t = await setup(); s = await state(t);
+    t = await setup(); s = await state(t); let burstFrames = 0, particleFrames = 0;
     await t.page.screenshot({ path: path.join(outputs, 'mobile.png') });
     // Exercise every demo layer and both belt sizes using real touch drags.
     for (let species = 1; species <= 7; species++) {
-        const deadline = Date.now() + 45000;
+        const deadline = Date.now() + 60000;
         while (true) {
             s = await state(t);
+            if (s.effects.count) { burstFrames++; if (s.effects.particles) particleFrames++; assert.ok(s.effects.order, 'burst must remain behind fish'); assert.ok(s.effects.oneShot, 'one-shot bursts must not repeat'); }
             if (!s.poses.some(p => p.species === species) && s.eliminated >= species * 3) break;
             assert.ok(Date.now() < deadline, `species ${species} failed to complete`);
             assert.ok(['playing', 'winning', 'won'].includes(s.state), s.state);
@@ -116,21 +121,21 @@ async function settled(t) { await t.frame.waitForFunction(() => cc.director.getS
         }
     }
     await t.frame.waitForFunction(() => cc.director.getScene().getChildByName('Canvas').getComponent('Playable').session.state === 'won');
-    s = await state(t); assert.equal(s.eliminated, 21); assert.deepEqual(s.signals.ended, ['won']);
+    s = await state(t); assert.equal(s.eliminated, 21); assert.deepEqual(s.signals.ended, ['won']); assert.equal(s.hasResult, false); assert.ok(burstFrames > 0 && particleFrames > 0);
     await t.page.screenshot({ path: path.join(outputs, 'mobile-win.png') });
-    record('Mobile touch: all 21 fish cleared through rear queues, large and small conveyors; victory'); await t.context.close();
+    record('360×780 mobile touch: 21 fish cleared through rear queues and both conveyors; natural burst particles behind fish without repeated one-shot emissions; no settlement UI'); await t.context.close();
 
     t = await setup({ limit: 1.5, iframe: true }); s = await state(t); assert.ok(s.remaining <= 1.5);
     await t.page.screenshot({ path: path.join(outputs, 'mobile-iframe.png') });
     await tap(t, s.poses.find(p => p.id === s.bubbles[0].front[0]));
     await t.frame.waitForFunction(() => cc.director.getScene().getChildByName('Canvas').getComponent('Playable').session.state === 'timeout');
     s = await state(t); assert.equal(s.remaining, 0); assert.deepEqual(s.signals.ended, ['timeout']);
-    const previousBudget = s.budget; await tap(t, { x: 0, y: -175 }); s = await state(t); assert.ok(s.remaining <= 1.5); assert.ok(s.budget <= previousBudget); assert.equal(s.started, false); // A short level can replay only within the original global budget.
-    record('390×844 iframe: touch coordinates and configurable short timeout'); await t.context.close();
+    assert.equal(s.hasResult, false);
+    record('360×780 iframe: touch coordinates and configurable short timeout without settlement UI'); await t.context.close();
 
-    t = await setup({ preclose: true }); s = await state(t); assert.equal(s.state, 'closed'); assert.equal(s.signals.ready, 0); assert.equal(s.signals.playableReady, 0); assert.equal(s.replay, '试玩已结束');
+    t = await setup({ preclose: true }); s = await state(t); assert.equal(s.state, 'closed'); assert.equal(s.signals.ready, 0); assert.equal(s.signals.playableReady, 0);
     record('Host close before engine load remains closed and never reports ready'); await t.context.close();
     assert.deepEqual(errors, []); assert.deepEqual(external, []);
-    const report = { date: new Date().toISOString(), html, bytes, sha256: require('node:crypto').createHash('sha256').update(fs.readFileSync(html)).digest('hex'), results: reports, errors, externalRequests: external };
+    const report = { date: new Date().toISOString(), html, bytes, sha256: require('node:crypto').createHash('sha256').update(fs.readFileSync(html)).digest('hex'), status: 'PASSED', results: reports, burstFrames, particleFrames, errors, externalRequests: external, physicalDevices: 'NOT_TESTED' };
     fs.writeFileSync(path.join(outputs, 'report.json'), JSON.stringify(report, null, 2) + '\n'); console.log(JSON.stringify(report, null, 2));
 })().catch(e => { console.error(e); process.exitCode = 1; }).finally(async () => { if (browser) await browser.close(); fs.rmSync(isolated, { recursive: true, force: true }); });

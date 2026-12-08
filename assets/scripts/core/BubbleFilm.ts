@@ -94,7 +94,7 @@ export class BubbleDistanceField {
         }
         for(const b of board.bubbles){const f=this.large[b.id];if(f.opacity<=0)continue;
             for(const c of this.contacts.values())if(c.owner===b.id)f.actors.push(actor('satellite',c.position,{radius:sr,blend:c.blend,areaScale:c.area}));
-            if(f.actors.length)for(const other of board.bubbles)if(other.visible&&other.id!==b.id&&other.radius>1&&[...this.contacts.values()].some(c=>c.owner===b.id&&distance(c.position,flip(other.center))<other.radius+sr+14))f.neighbours.push({center:flip(other.center),radius:other.radius});
+            if(f.actors.length)for(const other of board.bubbles)if(other.visible&&other.id!==b.id&&other.radius>1&&Array.from(this.contacts.values()).some(c=>c.owner===b.id&&distance(c.position,flip(other.center))<other.radius+sr+14))f.neighbours.push({center:flip(other.center),radius:other.radius});
             for(const c of this.contacts.values())if(c.owner!==b.id){const o=sub(c.position,f.center),d=length(o),overlap=f.radius+sr-d;if(d<.001||overlap<=0)continue;const inset=compressionInset(d,f.radius,sr,c.max),depth=overlap-(sr-inset*c.area)+2*smooth(overlap/8),chord=clamp((f.radius-depth)/f.radius),area=f.radius*f.radius*(Math.acos(chord)-chord*Math.sqrt(1-chord*chord)),comp=area*.65/(.75*Math.PI*f.radius);f.actors.push(actor('dent',c.position,{axis:{x:o.x/d,y:o.y/d},inset,compensation:comp,areaScale:c.area}));}
         }
         this.small=[];for(const c of this.contacts.values())if(c.owner<0){const f=c.small;f.fishId=c.fish;f.center=c.position;f.radius=sr;f.smallRadius=sr;f.fishWidth=c.size.x;f.fishHeight=c.size.y;f.compressionScale=c.area;f.actors=c.compression;this.small.push(f);}
