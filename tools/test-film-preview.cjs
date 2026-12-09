@@ -5,7 +5,7 @@ const {chromium}=require('/Users/liuwankun/.cache/codex-runtimes/codex-primary-r
  const page=await browser.newPage({viewport:{width:850,height:1100}}),errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
  await page.addInitScript(level=>{window.CustomGameData={...window.CustomGameData,level};},JSON.parse(fs.readFileSync('tests/fixtures/board-regression.json','utf8')));
  await page.goto('http://localhost:7456/');await page.waitForFunction(()=>window.cc?.director.getScene()?.getChildByName('Canvas')?.getComponent('Playable')?.session?.board.field);await page.waitForTimeout(1000);
- await page.evaluate(()=>{window.c=cc.director.getScene().getChildByName('Canvas').getComponent('Playable');cc.profiler.hideStats();});
+ await page.evaluate(()=>{window.c=cc.director.getScene().getChildByName('Canvas').getComponent('Playable');cc.profiler?.hideStats();});
  if(await page.evaluate(()=>{const r=document.querySelector('#GameCanvas').getBoundingClientRect();return r.width>r.height;}))await page.getByRole('button',{name:'Rotate',exact:true}).click();
  fs.mkdirSync('temp/film-reference/after',{recursive:true});
  const fixture=await page.evaluate(()=>{const b=c.session.board;b.belts.forEach(v=>v.config.speed=0);const bubble=b.bubbles[1],fish=b.fishes.get(bubble.front[1]);return {from:b.slot(bubble,fish.slot),origin:bubble.center,neighbour:b.bubbles[0].center,r:bubble.radius,id:fish.id};});

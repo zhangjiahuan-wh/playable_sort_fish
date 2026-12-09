@@ -6677,8 +6677,8 @@
     },
     "_enabled": true,
     "__prefab": null,
-    "levelId": 24,
-    "timeLimit": 60,
+    "levelId": 10,
+    "timeLimit": 120,
     "_id": "67173365-979c-4eed-bea8-da7d51451c8a"
   },
   {

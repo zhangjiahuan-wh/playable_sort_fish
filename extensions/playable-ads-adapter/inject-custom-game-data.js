@@ -117,16 +117,25 @@ function loadWatermarkMainTextByLang() {
 
 function buildCustomGameDataSnippet(channelName) {
     let countdown = 180;
+    let levelId = 3;
+    const envCountdown = Number(process.env.PLAYABLE_DEFAULT_TIME_LIMIT);
+    const envLevelId = Number(process.env.PLAYABLE_DEFAULT_LEVEL_ID);
+    if (Number.isFinite(envCountdown) && envCountdown > 0) countdown = envCountdown;
+    if (Number.isSafeInteger(envLevelId) && envLevelId > 0) levelId = envLevelId;
     // Match the saved Creator setting when preparing the editable HTML parameter.
     const scenePath = path.join(Editor.Project.path, 'assets/scenes/Main.scene');
     if (fs.existsSync(scenePath)) {
         const scene = JSON.parse(fs.readFileSync(scenePath, 'utf8'));
         const playable = scene.find(item => item.node && Object.hasOwn(item, 'levelId') && Object.hasOwn(item, 'timeLimit'));
-        if (playable) countdown = playable.timeLimit;
+        if (playable) {
+            if (!Number.isFinite(envCountdown) && Number.isFinite(playable.timeLimit)) countdown = playable.timeLimit;
+            if (!Number.isSafeInteger(envLevelId) && Number.isSafeInteger(playable.levelId)) levelId = playable.levelId;
+        }
     }
     return '\n    <script>\n' +
         '        // 全局游戏数据，在游戏加载前注入，供 Main 等脚本读取\n' +
         '        window.CustomGameData = window.CustomGameData || {};\n' +
+        '        window.CustomGameData.levelId = window.CustomGameData.levelId ?? ' + levelId + '; // 内置关卡编号，可改为 1、2、3、4、5、6、7、8、10、12、13、14、17、18、19、20、23、24、25、28、29、30、33、34、35、38、39、40、43、44、45、48、49、50\n' +
         '        window.CustomGameData.timeLimit = window.CustomGameData.timeLimit ?? ' + countdown + '; // 关卡倒计时时间（秒），1~180；最终不超过关卡 JSON 时限\n' +
         '        window.CustomGameData.maxClickCount = 0;   // 最大点击次数，达到后跳转，0表示不限制\n' +
         '    </script>\n';

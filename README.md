@@ -1,8 +1,10 @@
 # Fish Sort 广告试玩 · Cocos Creator 3.8.7
 
-只实现 Unity 第二玩法（固定底座 / BubbleFishV2），启动直接进棋盘。包括前后层、点击和拖拽搬鱼、同泡三消、共享及独立队列、大小泡多传送带、结束判定。没有第一玩法、主页、道具或设置。
+支持 Unity 第一玩法（下落 / BubbleFishV1）和第二玩法（固定底座 / BubbleFishV2），启动直接进棋盘。第一玩法按队列下落、碰撞堆叠、顶部阻塞补充，三消或搬空后移除泡泡；第二玩法保留前后层、共享及独立队列、大小泡多传送带。两种玩法共用点击和拖拽搬鱼、三消、暂停与结束判定。没有主页、道具或设置。
 
-当前关卡是验证全部核心机制的 **21 条鱼演示**，不绑定原关卡编号。最终投放关卡后续配置。
+当前内置 **17 关下落玩法**和 **33 关固定底座玩法**。下落关卡为 9、10、11、15、16、21、22、26、27、31、32、36、37、41、42、46、47。第 9 关为 27 条鱼、9 种鱼，其余下落关均为 60 条鱼、20 种鱼。21 条鱼演示仅作为自动化测试夹具，不进入游戏关卡列表。
+
+完整的迁移方法、环境准备、代码分工、关卡配置、HTML 构建与故障排查见 [Unity → Cocos 与单文件 HTML 交接手册](docs/unity-to-cocos-playable-workflow.md)。
 
 ## 在 Creator 中预览和调整
 
@@ -11,7 +13,7 @@
 1. 用 **Cocos Creator 3.8.7** 打开本目录，打开 `assets/scenes/Main.scene`，点击预览。
 2. `Canvas/PlayableRoot` 中可直接编辑背景、源 HUD、洋流和棋盘预览；运行时会关闭 `BoardPreview (Scene only)`，使用 JSON 创建真正可交互的棋盘。
 3. `EffectsCatalog (enable a child to preview)` 默认关闭。启用它和一个 `Fx.*` 子节点，在 Inspector 调整 `previewTime` 可查看源粒子；原 Spine 节点也可调整 `previewTime`。生成的网格节点不会写入场景。
-4. 修改演示配置后预览即可。若需同步 Scene 中的静态棋盘，执行 `npm run author:scene`；该命令会重建 Main.scene，**先保留手工布局修改**。随后在 Creator 重新打开 Main.scene；如出现恢复旧缓存提示，选择磁盘最新版本。
+4. 修改关卡配置后预览即可。若需同步 Scene 中的静态棋盘，执行 `npm run author:scene`；该命令会重建 Main.scene，**先保留手工布局修改**，并在生成后重新确认关卡选择和时间。随后在 Creator 重新打开 Main.scene；如出现恢复旧缓存提示，选择磁盘最新版本。
 
 ```sh
 npm test                    # 核心规则、气泡接触/面积/容量、引导与动画测试
@@ -23,9 +25,13 @@ npm run import:presentation # 导入源 HUD、Spine 和核心粒子数据
 npm run author:scene        # 重建可编辑 Main.scene（会覆盖该场景）
 ```
 
-导入后如 Creator 没有自动刷新 JSON/动画资源，可在 Assets 对该资源执行 **Reimport Asset**；代码缓存和资源数据库是两套缓存。浏览器检查需 Playwright 和 Chrome，可设置 `PLAYWRIGHT_MODULE`、`CHROME_PATH`、`CREATOR_PREVIEW_URL`。Creator/TS 路径可设置 `COCOS_CREATOR`、`COCOS_TSC`。
+导入后如 Creator 没有自动刷新 JSON/动画资源，可在 Assets 对该资源执行 **Reimport Asset**；代码缓存和资源数据库是两套缓存。浏览器检查需 Playwright 和 Chrome，部分入口支持 `PLAYWRIGHT_MODULE`，可使用 `CHROME_PATH`、`CREATOR_PREVIEW_URL`。Creator/TS 路径可设置 `COCOS_CREATOR`、`COCOS_TSC`；部分旧辅助脚本仍含个人路径，换机时先核对，详见交接手册。
 
-手指引导复用 Unity `GameGuideView` 原动画：开局不立即提示，连续 10 秒未操作才提示；仅在固定气泡之间提示移动一次即可三消的鱼，来源和目标均排除传送带。操作时立即隐藏，暂停和结算期间不显示。可用 `node tools/test-guide-preview.cjs` 验证实时预览，详见 [手指引导](docs/specs/003-fish-guide.md)。
+手指引导复用 Unity `GameGuideView` 原动画：开局或重开时棋盘准备好即提示，操作后连续 10 秒未操作再提示；仅在固定气泡之间提示移动一次即可三消的鱼，来源和目标均排除传送带。操作时立即隐藏，暂停和结算期间不显示。可用 `node tools/test-guide-preview.cjs` 验证实时预览，详见 [手指引导](docs/specs/003-fish-guide.md)。
+
+两种玩法共用 Unity 第二玩法约 57 秒的 `gameplay_2.mp3`，已转为 64 kbps MP3 并循环播放；第一玩法旧 BGM 已移除。胜利音效由 WAV 转为 64 kbps 的 `game_victory.mp3`，其余音效保留 Unity 原文件；进入游戏即尝试播放背景音乐，浏览器若拦截有声自动播放，则在首次鼠标或触摸操作时重试。选鱼、移动完成（含取消后归位）、实际破泡、剩余时间从 30 秒以上降至 30 秒、失败（超时或死局）和胜利分别触发对应音效。保留 Unity 音量比例及 10 秒内连续消除的破泡音高/音量变化；暂停或切后台暂停所有声音，返回后续播，结算停止音乐，重开重置音频。`node tools/test-audio-preview.cjs` 在 Creator 实时预览验证两种玩法的加载、播放、事件时机、重叠音效及生命周期，报告写入 `temp/preview/audio-report.json`，不构建或导出 HTML。
+
+单文件 HTML 的音频通过插件接管的 `fetch` 读取内嵌字节，再用 Blob URL 播放及复用重叠音效；销毁时释放 URL。导出验证会将 HTML 复制到独立临时目录，验证全部音频解码、两种玩法的共享背景音乐及关键音效实际播放，任何资源加载失败都会阻止归档。
 
 ## Unity 画面与动画
 
@@ -49,7 +55,7 @@ npm run export:playable
 
 该入口固定磁盘上已保存的工程内容，不包含 Creator 尚未保存的编辑。复制到 `temp/playable-export/<时间版本>/project/`，使用 Creator 3.8.7 CLI 构建 Web Mobile，然后在独立进程调用固定原核心的 `playable-ads-adapter` 1.3.10。导出副本不注册原插件自动封装钩子，避免重复导出；保留现有宿主桥接、二进制加载修复和美术许可声明。原工程、原图与旧包均不覆盖。
 
-默认 `EXPORT_OPTIMIZATION=compact`，`Build.command` 和命令行使用相同配置：仅处理隔离导出副本，背景、左右岩壁边框（left_edge/right_edge）和动画图集使用质量 90 的有损 WebP。编码后透明度与目标尺寸图像完全一致；动画图集保持原分辨率和 UV。`unity/particles/` 下全部粒子贴图及其元数据保留原文件，在 compact 和 lossless 配置中均跳过图片优化。UI、洋流、遮罩及其他材质数据贴图保持无损。保留原 UUID、SpriteFrame/UV、动画数据、帧率和粒子参数。当前玩法和 HUD 飞鱼共用动画图集，已不依赖单独的静态鱼图。图片编码需要 Python 3 + Pillow（带 WebP 支持），可用 `PYTHON` 指定解释器。
+默认 `EXPORT_OPTIMIZATION=compact`，`Build.command` 和命令行使用相同配置，仅处理隔离导出副本。背景保持原分辨率，使用质量 84 的 WebP；左右岩壁边框（left_edge/right_edge）宽高缩到原图的 80%，使用质量 90 的 WebP，同步缩放 SpriteFrame 像素尺寸和 UV，保留场景显示尺寸及归一化 UV。动画图集及两张气泡颜色贴图（Tex_Paopao/Tex_Paopao2）使用质量 90 的 WebP，保持原分辨率，编码后透明通道与目标图像逐像素一致。三张噪声数据贴图（H_Noise_152，含 TGA 输入；H_Noise_348；H_Noise_192）使用无损 WebP，校验全部 RGBA 像素（含透明处 RGB）、尺寸和透明度完全一致；其他粒子贴图及其元数据保留原文件。lossless 配置中上述八张图均不缩放，仅尝试无损 WebP。UI、洋流、遮罩及其他材质数据贴图保持无损。保留原 UUID、动画数据、帧率和粒子参数。当前玩法和 HUD 飞鱼共用动画图集，已不依赖单独的静态鱼图。图片编码需要 Python 3 + Pillow（带 WebP 支持），可用 `PYTHON` 指定解释器。
 
 - `EXPORT_OPTIMIZATION=none npm run export:playable`：保留所有原图与鱼种的基准包。
 - `npm run export:playable`：默认 compact 压缩包；逐图记录透明度验证和有损图片的颜色误差，是否低于 5 MB 以实际报告为准。
@@ -69,28 +75,33 @@ npm run export:playable
 
 ## 后续配置 JSON
 
-内置关卡可在 Creator 的 **Canvas → Playable → 选择关卡** 下拉框中选择，保存场景后重新预览。默认是第 3 关。
+内置关卡可在 Creator 的 **Canvas → Playable → 选择关卡** 下拉框中选择，保存场景后重新预览。组件初始值是第 3 关，实际以场景保存值或宿主参数为准。
 
 | `levelId` | 配置文件 | 内容 |
 | --- | --- | --- |
 | `3` | `assets/resources/levels/lv_3_f2.json` | 最新 c2 第 3 关，60 条鱼、20 种鱼，旧版共享补充队列 |
+| `10` | `assets/resources/levels/lv_10_f.json` | 第一玩法，28 个泡、60 条鱼、20 种鱼，顺序下落 |
 | `24` | `assets/resources/levels/lv_24_f2.json` | 最新 c2 第 24 关，60 条鱼、20 种鱼，新版后层及传送带 |
 
-两关内容分别原样导入用户提供的最新 `lv_3_c2.json`、`lv_24_c2.json`，工程资源路径沿用 `lv_3_f2`、`lv_24_f2` 以保留 UUID 和现有引用。每关均为 60 条鱼、20 种鱼，各鱼种 3 条，不再进行编号映射。用户源文件不修改。宿主也可在游戏启动前设置选择参数：
+第 3、24 关内容分别原样导入用户提供的最新 `lv_3_c2.json`、`lv_24_c2.json`，工程资源路径沿用 `lv_3_f2`、`lv_24_f2` 以保留 UUID 和现有引用。每关均为 60 条鱼、20 种鱼，各鱼种 3 条，不再进行编号映射。第一玩法原样导入 `LevelManifest_1_50 (1)` 的 16 份 `lv_N_c.json`；第 10 关沿用 `lv_10_f` 资源路径。导入清单与源文件摘要保存在 `tests/fixtures/gameplay1-import.json`，保留原鱼种编号和泡泡顺序。第 27 关已补入用户提供的 `/Users/liuwankun/Downloads/lv_27_c.json` 修正版（32 个泡、60 条鱼、20 种鱼）。用户源文件不修改。宿主也可在游戏启动前设置选择参数：
 
 ```js
 window.CustomGameData = {
   ...window.CustomGameData,
-  levelId: 24, // 可选 3、24；数字字符串也支持
+  levelId: 10, // 可选 1–50；数字字符串也支持
   timeLimit: 60 // 关卡倒计时时间，单位秒，1~180；默认 180
 };
 ```
 
 `node tools/test-level-preview.cjs` 验证两关真实预览加载、动画覆盖、鼠标三消、重置和当前选择；`node tools/test-fish-preview.cjs` 逐种核验 1–20 号鱼的原图集、动画网格和实际预览。均不构建 HTML。
 
+下落玩法使用用户提供的最新 `lv_N_c.json` 原始内容，顶层 `type=1, version=1`，`bubbles` 为补充顺序；不配置底座、后层或传送带。泡泡中的 `type=1` 是三槽大泡、`type=2` 是单鱼小泡，小泡只能提供鱼。泡泡完全进入棋盘后开放操作；大泡同类三条消除，搬空的大泡破裂，耗尽的小泡移除，腾出空间后继续下落。待补充的鱼同样计入通关条件。实现与验证见 [下落玩法](docs/specs/004-falling-gameplay.md)；`node tools/test-falling-preview.cjs` 验证实际资源加载、鼠标三消、阻塞恢复、暂停和第 10 关 60 鱼通关。
+
+下落玩法已补充 Unity V1 的 64 方向软体轮廓、面积恢复、碰撞阻尼摆动、拖鱼临时避让，使用源工程参数，无新增图片或物理库。按用户要求取消闲置三条同类鱼的上浮/放大提示，保留点击选中反馈。`node tools/test-falling-motion-preview.cjs` 验证 GPU 轮廓、真实鼠标软接触、暂停冻结、闲置不放大及点击选中反馈；剩余渲染/中心求解差异见上述说明。
+
 选择优先级：`CustomGameData.level` 完整 JSON → `CustomGameData.levelId` → Creator 的“选择关卡”。不存在的编号显示明确错误，不自动替换成其他关卡。参数在启动时读取，修改后重新加载；局内重置仍使用本次选择的关卡。
 
-默认编辑 **`assets/resources/levels/lv_3_f2.json`** 可修改第 3 关。也可在游戏启动前给 `window.CustomGameData.level` 赋整个 JSON；`CustomGameData.timeLimit` 可设置较短时间上限；Creator 中选择 Canvas 的 Playable 组件，修改“关卡倒计时（秒）”也可配置，宿主参数优先。导出时参数区采用已保存的 Creator 值。关卡资源随工程携带，无需访问 Unity 原目录或远程地址。使用新鱼种前需先导入对应动画资源。
+默认编辑 **`assets/resources/levels/lv_3_f2.json`** 可修改第 3 关。也可在游戏启动前给 `window.CustomGameData.level` 赋整个 JSON；`CustomGameData.timeLimit` 可设置较短时间上限；Creator 中选择 Canvas 的 Playable 组件，修改“关卡倒计时（秒）”也可配置，宿主参数优先。当前正式导出路径存在已知问题：后处理在 `packaging/` 找不到源场景，HTML 时间参数可能回退到 180 秒并覆盖场景值；修复及交付核验要点见 [交接手册 6.3](docs/unity-to-cocos-playable-workflow.md#63-计时规则与已知导出问题)。关卡资源随工程携带，无需访问 Unity 原目录或远程地址。使用新鱼种前需先导入对应动画资源。
 
 ```json
 {
@@ -114,7 +125,7 @@ window.CustomGameData = {
 - `PlayableRoot/board_edge` 使用 Unity `BubbleFishLevelV2.prefab` 的原始左右遮挡图和外侧深色补片，层级位于棋盘与 HUD 之间。源世界单位按 `10/1080` 换算为设计像素，保留左右位置和图片比例；宽屏补齐外侧遮挡。`node tools/test-viewport-preview.cjs` 可针对 Creator 实时预览验证五种比例，不执行构建或 HTML 导出。
 - `positions.id` 必须从 0 连续递增并与数组下标一致。每个 `queue` 元素是一层鱼种编号；`queue:[]` 表示空泡。大泡每层 1–3 条，小泡每层 1 条，不能用空数组当一层。
 - 固定位置提供 `x/y`，使用中心为原点、Y 向上的 1080×2340 设计像素。默认界面可操作区大致为 `x=-500..500, y=-1040..950`，配置时为泡半径留出边缘；轨道端点可延伸屏幕外。几何不自动重排。
-- 传送带位置省略 `x/y`，绑定到唯一、同泡型的轨道。小泡位置必须属于轨道。每条轨道有独立的 `id/type/speed/gap/bubbleIds/nodes`；完整大小泡双轨示例见默认 JSON。
+- 传送带位置省略 `x/y`，绑定到唯一、同泡型的轨道。小泡位置必须属于轨道。每条轨道有独立的 `id/type/speed/gap/bubbleIds/nodes`；大小泡双轨回归示例见 `tests/fixtures/board-regression.json`，该文件不作为游戏关卡资源。
 - `speed` 单位为设计像素/秒，必须正数；`gap` 为泡边缘间距，非负。`nodes` 至少两个，每个有绝对坐标 `position/incoming/outgoing`；相邻节点的 outgoing/incoming 组成三阶贝塞尔控制点。
 - 沿弧长以“泡直径 + gap”排队，循环长度为路径长度和总排队长度中的较大值。超出路径的泡隐藏但保留内容；空泡越多，轨道单调加速至最高 2 倍。
 - 1080×2340 下画面左右边界为 x=±540。横向轨道的起终点须让整颗气泡及鱼都在屏外，不能只把圆心放在边界外；否则循环时会在边缘突然出现。默认大泡轨道已延伸到 x=±800，小泡到 ±740，屏内原曲线保留。后续配置 JSON 时需按 bubbleSize、泡膜及鱼的可视范围预留空间。
@@ -142,7 +153,7 @@ window.CustomGameData = {
 - 常驻按钮使用 `play_more`，简体中文“体验更多”。结算标题使用 `end_card_title`，简体中文“只有 1% 的人能一次过关！”，面板下部按钮使用 `download_now`，“立即下载”。失败流程开始即隐藏底部常驻按钮，失败提示、过渡等待及结算期间均不显示，内部重置后恢复。
 - 胜利按 Bus 默认逻辑直接进入结算，标题和下载按钮按原时间依次弹入，下载按钮持续缩放。超时/死局先按 Bus 流程淡入遮罩并显示 `BusLevelFail.prefab`（白字、黑描边、阴影，读取 `level_failed` 的 33 种译文）：延迟 .3 秒弹入，失败开始 1 秒后用 .183 秒缩小收起，再等 .5 秒进入同一结算。没有自创的鱼图标、FISH SORT 标题或额外通关提示面板。
 - 首次有效选鱼或开始拖鱼后，再单独点击 CTA 才调用 `window.supermagic()`；合成点击、同一次玩法手势和自动通关均不跳转，平台调用间隔至少 700 毫秒。缺少宿主接口时保持当前页。
-- 语言与 Bus 一致，启动时读取一次 Cocos `sys.languageCode`（浏览器语言），未知语言回退英语。`__I18N_OVERRIDES__` 支持语言代码和 Bus 枚举名（如 `Japanese`）。`CustomGameData.ctaText` 可覆盖默认英文常驻按钮。左上角关卡名固定使用 `Level <关卡号>` 和原字体，不参与多语言；难度译文单独保留。
+- 语言与 Bus 一致，启动时读取一次 Cocos `sys.languageCode`（浏览器语言），未知语言回退英语。`__I18N_OVERRIDES__` 支持语言代码和 Bus 枚举名（如 `Japanese`）。`CustomGameData.ctaText` 可覆盖默认英文常驻按钮。当前顶部仅显示倒计时，不显示旧版关卡名和难度牌。
 - 暂停/后台冻结等待及动画并隐藏 UI，关闭永久隐藏，内部重置清除结算；销毁清理节点、DOM 与监听。
 
 `npm run test:preview` 验证完整玩法；`node tools/test-ad-preview.cjs` 验证 Bus 多语言失败提示与时序、新结算贴图、真实按钮手势、三种结局与重置时的按钮显隐、暂停/关闭和横屏。二者均只访问 Creator 预览，不打包 HTML。

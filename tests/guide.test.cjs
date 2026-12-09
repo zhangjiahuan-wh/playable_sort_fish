@@ -40,19 +40,19 @@ test('conveyor bubbles are excluded as both source and destination, including be
  const c=board([[1,1],[1,1],[1]]);c.bubbles[0].conveyor=0;assert.equal(findGuideMove(c).target,1);
 });
 
-test('startup and idle both wait 10s after the last input; held pointers, pause and endings suppress the hand',()=>{
+test('startup and restart prompt immediately; idle waits 10s and held pointers, pause and endings suppress the hand',()=>{
  const b=board([[1,1],[1],[2]]),g=new FishGuide();
- g.tick(1,b,true,false);assert.equal(g.move,null);g.tick(8.99,b,true,false);assert.equal(g.move,null);g.tick(.02,b,true,false);assert.ok(g.move);
+ g.tick(0,b,false,false);assert.equal(g.move,null);g.tick(0,b,true,false);assert.ok(g.move);
  g.tick(.5,b,true,false);assert.equal(g.animationTime,.5);
  g.activity();assert.equal(g.move,null);g.tick(9.99,b,true,false);assert.equal(g.move,null);g.tick(.02,b,true,false);assert.ok(g.move);
  g.tick(20,b,true,true);assert.equal(g.move,null);g.tick(9,b,true,false);assert.equal(g.move,null);
  g.tick(100,b,false,false);assert.equal(g.move,null);g.tick(1.01,b,true,false);assert.ok(g.move);
- g.tick(0,b,false,false);assert.equal(g.move,null);g.reset();g.tick(1.01,b,true,false);assert.equal(g.move,null);g.tick(8.99,b,true,false);assert.ok(g.move);
+ g.tick(0,b,false,false);assert.equal(g.move,null);g.reset();g.tick(0,b,true,false);assert.ok(g.move);
 });
 
 test('busy boards retry when stable and generation changes invalidate stale paths',()=>{
  const b=board([[1,1],[1],[2]]),g=new FishGuide();b.bubbles[0].reveal=.2;
- g.tick(10.1,b,true,false);assert.equal(g.move,null);b.bubbles[0].reveal=0;g.tick(.01,b,true,false);assert.ok(g.move);
+ g.tick(0,b,true,false);assert.equal(g.move,null);b.bubbles[0].reveal=0;g.tick(.01,b,true,false);assert.ok(g.move);
  const old=g.move;b.bubbles[old.source].generation++;g.tick(.01,b,true,false);assert.notEqual(g.move,old);assert.equal(g.animationTime,0);
  b.bubbles[old.source].visible=false;g.tick(.01,b,true,false);assert.equal(g.move,null);
 });
@@ -67,8 +67,8 @@ test('guide skips fixed fish outside the visible play area',()=>{
 });
 
 
-test('interaction during the first ten seconds restarts the full idle interval',()=>{
+test('interaction before startup is ready waits the full idle interval',()=>{
  const b=board([[1,1],[1],[2]]),g=new FishGuide();
- g.tick(7,b,true,false);assert.equal(g.move,null);g.activity();
+ b.bubbles[0].reveal=.2;g.tick(0,b,true,false);assert.equal(g.move,null);g.activity();b.bubbles[0].reveal=0;
  g.tick(9.99,b,true,false);assert.equal(g.move,null);g.tick(.02,b,true,false);assert.ok(g.move);
 });

@@ -3,6 +3,7 @@ import { ConveyorPath, distance } from './Conveyor';
 import { BubbleDistanceField } from './BubbleFilm';
 import { slideToward } from './BubbleSliding';
 import { mergeFlight } from './UnityCurves';
+import { FallingSimulation } from './Falling';
 export const REVEAL_DURATION = .8666667342185974;
 export const FUSION_DURATION = .5;
 export const FISH_HUD = { x: -114.5, y: 1112 };
@@ -16,6 +17,7 @@ export interface Pose extends Point { id: number; species: number; depth: number
 export const capacity = (b: Bubble) => b.type === 1 ? 3 : 1;
 
 export class Board {
+    readonly falling?: FallingSimulation;
     readonly fishHud = { ...FISH_HUD };
     readonly bubbles: Bubble[] = [];
     readonly field = new BubbleDistanceField();
@@ -32,6 +34,7 @@ export class Board {
     groups = 0;
     revision = 0;
     onSelect?: () => void;
+    onLand?: () => void;
     constructor(readonly level: Level) {
         let next = 0;
         const createBatch = (batch: number[]) => batch.map((species, slot) => { const id = next++; this.fishes.set(id, { id, species, slot, eliminated: false }); return id; });
@@ -46,15 +49,35 @@ export class Board {
             const belt = { config, path, spacing, cycle: Math.max(path.length, config.bubbleIds.length * spacing), travel: 0, multiplier: 1 };
             this.belts.push(belt); this.positionBelt(belt);
         }
+        if (level.type === 1) this.falling = new FallingSimulation(this);
         this.checkMatches(); this.field.update(this);
     }
     get total() { return this.fishes.size; }
     get stable() { return !this.drag && !this.moves.length && !this.merges.length && this.bubbles.every(b => b.phase === 0 && b.reveal <= 0); }
-    get won() { return this.total > 0 && this.eliminated === this.total && this.stable; }
-    get committed() { return this.total > 0 && this.eliminated + this.merges.reduce((sum, g) => sum + g.fishes.length, 0) === this.total; }
-    get freeSlots() { return this.bubbles.reduce((n, b) => n + capacity(b) - b.front.length, 0); }
+    get won() { return this.total > 0 && !this.falling?.pending && this.eliminated === this.total && this.stable; }
+    get committed() { return this.total > 0 && !this.falling?.pending && this.eliminated + this.merges.reduce((sum, g) => sum + g.fishes.length, 0) === this.total; }
+    get freeSlots() {
+        return this.bubbles.reduce((n, b) => {
+            if (!this.falling) return n + capacity(b) - b.front.length;
+            if (!this.falling.operable(b) || b.type === 2 || b.phase) return n;
+            const used = this.reservations(b);
+            return n + [0, 1, 2].filter(slot => !used.has(slot) && this.falling!.insideOperation(this.slot(b, slot))).length;
+        }, 0);
+    }
     get deadlocked() {
         if (!this.stable || !this.total || this.eliminated === this.total) return false;
+        if (this.falling) {
+            if (!this.falling.settled || this.falling.waitingForSupply) return false;
+            const counts = new Map<number, { large: number; small: number }>();
+            for (const b of this.bubbles) if (this.falling.operable(b) && !b.phase) for (const id of b.front) {
+                if (!this.falling.insideOperation(this.slot(b, this.fishes.get(id)!.slot))) continue;
+                const s = this.fishes.get(id)!.species, c = counts.get(s) ?? { large: 0, small: 0 };
+                if (b.type === 1) c.large++; else c.small++;
+                counts.set(s, c);
+            }
+            const free = this.freeSlots;
+            return counts.size > 0 && (free === 0 || !Array.from(counts.values()).some(c => c.large + c.small >= 3 && c.large + free >= 3));
+        }
         let free = 0, rear = false;
         const counts = new Map<number, number>();
         for (const b of this.bubbles) {
@@ -68,6 +91,7 @@ export class Board {
     }
     slot(b: Bubble, index: number, rear = false): Point {
         if (b.type === 2) return { ...b.center };
+        if (this.falling) { const angle = Math.PI / 2 + index * Math.PI * 2 / 3; return { x: b.center.x + Math.cos(angle) * b.radius * .52, y: b.center.y + Math.sin(angle) * b.radius * .52 }; }
         const offsets = [{ x: 0, y: 57 / 154 }, { x: -62 / 154, y: -44 / 154 }, { x: 62 / 154, y: -44 / 154 }];
         const o = offsets[index] ?? offsets[0], r = b.radius * (rear ? .9 : 1);
         return { x: b.center.x + o.x * r, y: b.center.y + o.y * r };
@@ -84,7 +108,7 @@ export class Board {
         for (let slot = 0; slot < capacity(b); slot++) if (!used.has(slot)) { const d = distance(p, this.slot(b, slot)); if (d < dist) { best = slot; dist = d; } }
         return best;
     }
-    pickable(id: number) { return !this.won && this.bubbles.some(b => b.visible && !b.phase && b.front.includes(id)); }
+    pickable(id: number) { return !this.won && this.bubbles.some(b => b.visible && !b.phase && (!this.falling || this.falling.operable(b)) && b.front.includes(id)); }
     begin(id: number, pointer: number, point: Point): boolean {
         if (this.drag || !this.pickable(id)) return false;
         const b = this.bubbles.find(b => b.front.includes(id))!;
@@ -96,17 +120,17 @@ export class Board {
         b.front.splice(b.front.indexOf(id), 1); this.revision++; this.onSelect?.(); this.field.update(this); return true;
     }
     dragTo(pointer: number, point: Point) { if (this.drag?.pointer === pointer) { this.drag.position = { x: point.x - this.drag.offset.x, y: point.y - this.drag.offset.y }; this.field.update(this); } }
-    target(point: Point) { return this.bubbles.find(b => b.visible && !b.phase && distance(b.center, point) <= b.radius); }
+    target(point: Point) { return this.bubbles.find(b => b.visible && !b.phase && (!this.falling || this.falling.operable(b) && b.type === 1) && distance(b.center, point) <= b.radius); }
     drop(pointer: number, point: Point): boolean {
         if (!this.drag || this.drag.pointer !== pointer) return false;
         this.dragTo(pointer, point);
         const b = this.target(point) ?? this.bubbles[this.field.visualDrop(this, point)], slot = b ? this.freeSlot(b, point, this.drag.fish) : -1;
-        if (!b || slot < 0) { this.cancel(); return false; }
+        if (!b || slot < 0 || this.falling && (!this.falling.operable(b) || b.type === 2 && b.id !== this.drag.origin)) { this.cancel(); return false; }
         this.release(b, slot); return true;
     }
     clickMove(id: number, target: number, point: Point): boolean {
         const b = this.bubbles[target];
-        if (!b || !b.visible || b.phase) return false;
+        if (!b || !b.visible || b.phase || this.falling && (!this.falling.operable(b) || b.type === 2)) return false;
         const slot = this.freeSlot(b, point, id);
         const source = this.bubbles.find(s => s.front.includes(id));
         if (slot < 0 || !source || !this.begin(id, -1, this.moves.find(m => m.fish === id)?.position ?? this.slot(source, this.fishes.get(id)!.slot))) return false;
@@ -142,6 +166,10 @@ export class Board {
     private checkMatches() {
         for (const b of this.bubbles) {
             if (!b.visible || b.phase || b.reveal > 0 || this.involving(b)) continue;
+            if (this.falling) {
+                if (!this.falling.operable(b)) continue;
+                if (!b.front.length) { this.falling.remove(b, b.type === 1); continue; }
+            }
             if (!b.front.length && this.hasRear(b)) { this.refill(b); continue; }
             if (!this.match(b)) continue;
             const offsets = b.front.map(id => { const p = this.slot(b, this.fishes.get(id)!.slot); return { x: p.x - b.center.x, y: p.y - b.center.y }; });
@@ -187,19 +215,21 @@ export class Board {
         if (Number.isFinite(beltTime) && beltTime > 0) this.advanceBelts(beltTime);
         // 长帧不跨过汇聚/补层边界；轨道按真实秒数推进，动画按小步收敛。
         let remaining = dt;
+        const fallingTimeRatio = Number.isFinite(beltTime) ? Math.max(0, Math.min(1, beltTime / dt)) : 0;
         while (remaining > 1e-7) {
             const step = Math.min(remaining, .04); remaining -= step;
+            this.falling?.advance(step * fallingTimeRatio);
             for (const b of this.bubbles) b.reveal = Math.max(0, b.reveal - step);
             for (let i = this.moves.length - 1; i >= 0; i--) {
                 const m = this.moves[i], b = this.bubbles[m.target], target = this.slot(b, m.slot);
                 const belt = this.belts.find(c => c.config.id === b.conveyor);
                 const speed = 2400 + (belt ? belt.config.speed * belt.multiplier : 0);
                 this.navigate(m, target, speed * step);
-                if (distance(m.position, target) < .5) { this.moves.splice(i, 1); this.revision++; }
+                if (distance(m.position, target) < .5) { this.moves.splice(i, 1); this.revision++; this.onLand?.(); }
             }
             for (let i = this.merges.length - 1; i >= 0; i--) {
                 const g = this.merges[i]; g.elapsed += step;
-                if (!g.refilled && g.elapsed >= FUSION_DURATION) { g.refilled = true; const b = this.bubbles[g.bubble]; this.refill(b); b.phase = 0; }
+                if (!g.refilled && g.elapsed >= FUSION_DURATION) { g.refilled = true; const b = this.bubbles[g.bubble]; if (this.falling) this.falling.remove(b); else this.refill(b); b.phase = 0; }
                 if (g.elapsed >= FUSION_DURATION + mergeFlight(g.center, this.fishHud, 0, 0).duration) {
                     for (const id of g.fishes) { this.fishes.get(id)!.eliminated = true; this.eliminated++; }
                     this.merges.splice(i, 1); this.revision++;

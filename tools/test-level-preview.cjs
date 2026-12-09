@@ -8,7 +8,7 @@ let pw;try{pw=require('playwright');}catch{pw=require('/Users/liuwankun/.cache/c
   for(const [id,total] of [[3,60],[24,60]]){
    const page=await browser.newPage({viewport:{width:600,height:1000}});
    page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
-   await page.addInitScript(id=>{window.CustomGameData={levelId:id};},id);
+   await page.addInitScript(id=>{window.CustomGameData={levelId:id,timeLimit:60};},id);
    await page.goto(process.env.CREATOR_PREVIEW_URL||'http://localhost:7456/');
    await page.waitForFunction(()=>window.cc?.director.getScene()?.getChildByName('Canvas')?.getComponent('Playable')?.readySent,null,{timeout:60000});
    await page.evaluate(()=>{window.subject=cc.director.getScene().getChildByName('Canvas').getComponent('Playable');cc.profiler?.hideStats();});
@@ -45,7 +45,7 @@ let pw;try{pw=require('playwright');}catch{pw=require('/Users/liuwankun/.cache/c
   }
   // No host selector preserves the saved/default Inspector level.
   const page=await browser.newPage();await page.goto(process.env.CREATOR_PREVIEW_URL||'http://localhost:7456/');await page.waitForFunction(()=>window.cc?.director.getScene()?.getChildByName('Canvas')?.getComponent('Playable')?.readySent);
-  assert.equal(await page.evaluate(()=>{const c=cc.director.getScene().getChildByName('Canvas').getComponent('Playable');return [3,24].includes(c.levelId)&&c.session.level.id===c.levelId;}),true);await page.close();
+  assert.equal(await page.evaluate(()=>{const c=cc.director.getScene().getChildByName('Canvas').getComponent('Playable');return [3,10,24].includes(c.levelId)&&c.session.level.id===c.levelId;}),true);await page.close();
   assert.deepEqual(errors,[]);fs.writeFileSync('temp/preview/levels-report.json',JSON.stringify({reports,errors,htmlExported:false},null,2));console.log('PASS: levels 3/24 load, original fish counts/assets, real pointer triple, chosen-level restart and default Inspector fallback.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

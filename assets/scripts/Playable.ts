@@ -11,6 +11,7 @@ import { BubbleFilm } from './core/BubbleFilm';
 import { UnityMotion } from './UnityMotion';
 import { UnityCurrent } from './UnityCurrent';
 import { UnityParticles } from './UnityParticles';
+import { UnityAudio } from './UnityAudio';
 import { mergeFlight } from './core/UnityCurves';
 import { PlayableAdUI } from './PlayableAdUI';
 import { Localization, TextOverrides } from './core/Localization';
@@ -25,7 +26,18 @@ interface HudRect {
 
 @ccclass('Playable')
 export class Playable extends Component {
-    @property({ type: Enum({ 'Level 3': 3, 'Level 24': 24 }), displayName: '选择关卡',
+    @property({ type: Enum({
+        'Level 1': 1, 'Level 2': 2, 'Level 3': 3, 'Level 4': 4, 'Level 5': 5,
+        'Level 6': 6, 'Level 7': 7, 'Level 8': 8, 'Level 9 · 下落玩法': 9, 'Level 10 · 下落玩法': 10,
+        'Level 11 · 下落玩法': 11, 'Level 12': 12, 'Level 13': 13, 'Level 14': 14, 'Level 15 · 下落玩法': 15,
+        'Level 16 · 下落玩法': 16, 'Level 17': 17, 'Level 18': 18, 'Level 19': 19, 'Level 20': 20,
+        'Level 21 · 下落玩法': 21, 'Level 22 · 下落玩法': 22, 'Level 23': 23, 'Level 24': 24, 'Level 25': 25,
+        'Level 26 · 下落玩法': 26, 'Level 27 · 下落玩法': 27, 'Level 28': 28, 'Level 29': 29, 'Level 30': 30,
+        'Level 31 · 下落玩法': 31, 'Level 32 · 下落玩法': 32, 'Level 33': 33, 'Level 34': 34, 'Level 35': 35,
+        'Level 36 · 下落玩法': 36, 'Level 37 · 下落玩法': 37, 'Level 38': 38, 'Level 39': 39, 'Level 40': 40,
+        'Level 41 · 下落玩法': 41, 'Level 42 · 下落玩法': 42, 'Level 43': 43, 'Level 44': 44, 'Level 45': 45,
+        'Level 46 · 下落玩法': 46, 'Level 47 · 下落玩法': 47, 'Level 48': 48, 'Level 49': 49, 'Level 50': 50,
+    }), displayName: '选择关卡',
         tooltip: '启动时选择内置关卡；宿主 CustomGameData.levelId 可覆盖，完整 level JSON 优先。修改后重新预览。' })
     levelId = 3;
 
@@ -86,11 +98,13 @@ export class Playable extends Component {
         return Math.abs(p.x) <= halfWidth - 45 && p.y >= -980 && p.y <= 900;
     });
     private guideHand?: UnityMotion;
+    private readonly audio = new UnityAudio();
+    private audioGroups = 0;
     private originalPause?: () => void;
     private originalResume?: () => void;
     private readonly hostPause = () => { this.hostPaused = true; this.syncPause(); };
     private readonly hostResume = () => { this.hostPaused = false; this.syncPause(); };
-    private readonly hostClose = () => { this.hostClosed = true; this.pointer = null; this.selected = -1; this.session?.close(); this.hideGuide(); this.adUI?.tick(0); };
+    private readonly hostClose = () => { this.hostClosed = true; this.pointer = null; this.selected = -1; this.session?.close(); this.audio.setPaused(true); this.audio.stopAll(); this.hideGuide(); this.adUI?.tick(0); };
     private readonly visibility = () => { this.hidden = document.hidden; this.syncPause(); };
 
     onLoad() {
@@ -147,6 +161,8 @@ export class Playable extends Component {
             if (!this.alive) return;
             this.levelSource=new JsonAsset();this.levelSource.json=raw as object;
             const level = parseLevel(raw, this.host.CustomGameData?.timeLimit ?? this.timeLimit);
+            await this.audio.load();
+            if (!this.alive) return;
             const species = new Set<number>();
             for (const p of level.positions) for (const q of p.queue) for (const s of q) species.add(s);
             for (const c of level.shared) for (const q of c) for (const s of q) species.add(s);
@@ -180,7 +196,7 @@ export class Playable extends Component {
             this.guideHand.motion = this.motionAssets.get('guide-finger')!;
             this.guideHand.atlas = this.art.get('guide-finger')!;
             const water=this.particle('water',0,-850,100,false); water.node.setParent(this.trackLayer);
-            this.session = new Session(level); this.refreshViewport(); this.configureFishSizes(); if (this.hostClosed) this.session.close(); this.syncPause(); this.drawTracks(); this.render();
+            this.session = new Session(level); this.bindSessionAudio(); this.refreshViewport(); this.configureFishSizes(); if (this.hostClosed) this.session.close(); this.syncPause(); this.drawTracks(); this.render();
             this.caption.string = '';
             this.report('LOADED');
             if (!this.readySent && !this.hostClosed) { this.readySent = true; this.host.gameReady?.(); window.dispatchEvent(new CustomEvent('bubble-sort:ready')); }
@@ -315,6 +331,7 @@ export class Playable extends Component {
     private burst(center: {x:number;y:number}, radius: number, follow?: Merge) {
         // Keep the entire burst behind fish, with particles → MergeBoom → BubbleBreak inside it.
         // Its prefab uses world units, while SkeletonData assets use scale .01.
+        this.audio.burst(!!follow);
         const particles=this.particle('burst', center.x, center.y, radius / .8 * .5);
         const node = this.makeNode('Unity.MergeBurst', this.burstLayer);
         const motion = (key: string, scale: number) => {
@@ -326,6 +343,8 @@ export class Playable extends Component {
         this.effectNodes.set(node, {node, boom, burst, time:0, follow, particles});
     }
     private renderEffects() {
+        const falling = this.session!.board.falling;
+        if (falling) for (const event of falling.bursts.splice(0)) this.burst(event.center, event.radius);
         for (const group of this.session!.board.merges) {
             if(group.elapsed >= this.curves.merge.bubbleHideTime && !this.bursts.has(group)){
                 this.bursts.add(group); this.burst(group.center, this.session!.board.bubbles[group.bubble].radius, group);
@@ -373,6 +392,8 @@ export class Playable extends Component {
         const ended = ['won', 'timeout', 'deadlock', 'closed'].includes(this.session.state);
         if (ended && this.endState !== this.session.state) {
             this.endState = this.session.state;
+            if (this.session.state === 'closed') this.audio.stopAll();
+            else this.audio.finish(this.session.state === 'won');
             this.cancelInput(); this.hideGuide();
             if (this.session.state !== 'closed') {
                 this.report(this.session.state === 'won' ? 'CHALLENGE_SOLVED' : 'CHALLENGE_FAILED');
@@ -419,7 +440,8 @@ export class Playable extends Component {
             }
         }
         const previous=this.painted.get(p.id),pivot=this.session!.board.bubbles[p.bubble].center;
-        if(previous&&!previous.moving&&!p.moving&&!p.escaping&&previous.depth===p.depth&&this.session!.board.bubbles[p.bubble].reveal<=0){const t=1-Math.exp(-Math.max(0,this.renderDelta)*20);x=previous.x+pivot.x-previous.pivotX+(x-previous.x-pivot.x+previous.pivotX)*t;y=previous.y+pivot.y-previous.pivotY+(y-previous.y-pivot.y+previous.pivotY)*t;}
+        // V1 already integrates temporary avoidance; display it without another smoothing delay.
+        if(!this.session!.board.falling&&previous&&!previous.moving&&!p.moving&&!p.escaping&&previous.depth===p.depth&&this.session!.board.bubbles[p.bubble].reveal<=0){const t=1-Math.exp(-Math.max(0,this.renderDelta)*20);x=previous.x+pivot.x-previous.pivotX+(x-previous.x-pivot.x+previous.pivotX)*t;y=previous.y+pivot.y-previous.pivotY+(y-previous.y-pivot.y+previous.pivotY)*t;}
         this.painted.set(p.id,{x,y,pivotX:pivot.x,pivotY:pivot.y,moving:p.moving||p.escaping,depth:p.depth});
         node.setPosition(x, y); node.setRotationFromEuler(0, 0, rotation);
         const width = 136 * 1.229412 * this.session!.level.bubbleSize;
@@ -433,7 +455,10 @@ export class Playable extends Component {
     update(dt: number) {
         if (!this.session) return;
         if (!this.session.paused && !['closed', 'won', 'deadlock'].includes(this.session.state)) this.activeTime += Math.min(dt, .25);
-        this.renderDelta=this.session.paused||this.hostClosed?0:Math.min(dt,.25); this.session.advance(dt); this.render();
+        if (this.session.acceptsInput) this.audio.advance(dt);
+        this.renderDelta=this.session.paused||this.hostClosed?0:Math.min(dt,.25); this.session.advance(dt);
+        this.audio.recordGroups(this.session.board.groups - this.audioGroups); this.audioGroups = this.session.board.groups;
+        this.render();
         const effectDt=this.session.paused||this.hostClosed?0:Math.max(0,dt);
         this.tickEffects(Math.min(effectDt,.25),effectDt);
         this.adUI?.tick(effectDt);
@@ -492,19 +517,29 @@ export class Playable extends Component {
             if (fish >= 0 && target && target.generation === press.generation && b.revision === press.revision) b.clickMove(fish, target.id, press.from);
         }
     }
-    private touchStart(e: EventTouch) { this.lastTouch = Date.now(); const id = e.getID(); if (id !== null) this.down(id, this.toPoint(e)); }
+    private touchStart(e: EventTouch) { this.lastTouch = Date.now(); this.audio.unlock(); const id = e.getID(); if (id !== null) this.down(id, this.toPoint(e)); }
     private touchMove(e: EventTouch) { this.lastTouch = Date.now(); const id = e.getID(); if (id !== null) this.move(id, this.toPoint(e)); }
     private touchEnd(e: EventTouch) { this.lastTouch = Date.now(); const id = e.getID(); if (id !== null) this.up(id, this.toPoint(e)); }
     private touchCancel(e: EventTouch) { this.lastTouch = Date.now(); if (this.pointer?.id === e.getID()) this.cancelInput(); }
-    private mouseDown(e: EventMouse) { if (e.getButton() === 0 && Date.now() - this.lastTouch > 500) this.down(-2, this.toPoint(e)); }
+    private mouseDown(e: EventMouse) { if (e.getButton() === 0 && Date.now() - this.lastTouch > 500) { this.audio.unlock(); this.down(-2, this.toPoint(e)); } }
     private mouseMove(e: EventMouse) { if (Date.now() - this.lastTouch > 500) this.move(-2, this.toPoint(e)); }
     private mouseUp(e: EventMouse) { if (e.getButton() === 0 && Date.now() - this.lastTouch > 500) this.up(-2, this.toPoint(e)); }
     private cancelInput() { if (this.pointer) this.guideActivity(); this.pointer = null; this.selected = -1; this.session?.board.cancel(); }
     private onHide() { this.hidden = true; this.syncPause(); }
     private onShow() { this.hidden = false; this.syncPause(); }
-    private syncPause() { this.cancelInput(); this.session?.pause(this.hidden || this.hostPaused); this.hideGuide(); this.adUI?.tick(0); }
+    private bindSessionAudio() {
+        this.session!.onSelect = () => this.audio.play('select');
+        this.session!.onCountdown = () => this.audio.play('countdown');
+        this.session!.board.onLand = () => this.audio.play('land');
+        this.audioGroups = 0;
+    }
+    private syncPause() {
+        this.cancelInput(); this.session?.pause(this.hidden || this.hostPaused); this.hideGuide(); this.adUI?.tick(0);
+        this.audio.setPaused(this.hidden || this.hostPaused || this.hostClosed || !this.session);
+    }
     private restart() {
         if (!this.session?.restart()) return;
+        this.bindSessionAudio(); this.audio.reset(); this.syncPause();
         this.adUI?.reset(); this.hideGuide();
         for(const p of this.particles)p.node.destroy();this.particles=[];this.trails.clear();this.bursts.clear();
         this.painted.clear();this.cancelInput(); this.guide.reset(); this.endState = ''; this.configureFishSizes();
@@ -516,7 +551,7 @@ export class Playable extends Component {
         this.particle('water',0,-850,100,false).node.setParent(this.trackLayer);this.refreshViewport();this.drawTracks(); this.report('CHALLENGE_RETRY'); this.render();
     }
     onDestroy() {
-        this.alive = false; this.session?.close(); this.hideGuide();
+        this.alive = false; this.session?.close(); this.audio.dispose(); this.hideGuide();
         view.off('canvas-resize', this.refreshViewport, this);
         this.adUI?.dispose();
         for(const v of this.detachedFilms.values())v.destroy();

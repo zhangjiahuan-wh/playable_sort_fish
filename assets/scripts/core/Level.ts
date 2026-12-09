@@ -2,7 +2,7 @@ export interface Point { x: number; y: number }
 export interface Position extends Point { id: number; type: 1 | 2; queue: number[][]; conveyor?: number }
 export interface PathNode { position: Point; incoming: Point; outgoing: Point }
 export interface ConveyorConfig { id: number; type: 1 | 2; speed: number; gap: number; nodes: PathNode[]; bubbleIds: number[] }
-export interface Level { id: number; type: 2; version: 1 | 2; bubbleSize: number; timeLimit: number; positions: Position[]; conveyors: ConveyorConfig[]; shared: number[][][] }
+export interface Level { id: number; type: 1 | 2; version: 1 | 2; bubbleSize: number; timeLimit: number; positions: Position[]; conveyors: ConveyorConfig[]; shared: number[][][] }
 
 function fail(path: string): never { throw new Error(`关卡配置无效：${path}`); }
 function number(v: unknown, path: string): number { return typeof v === 'number' && Number.isFinite(v) ? v : fail(path); }
@@ -18,15 +18,25 @@ function batch(v: any, path: string, min: number, max: number): number[] {
 
 // 配置只在加载时复制，局内搬运不回写原 JSON。
 export function parseLevel(raw: any, timeLimit = 180): Level {
-    if (!raw || raw.type !== 2) fail('type 必须为 2（第二玩法）');
-    const version = raw.version ?? (raw.layout && raw.bubbles && !raw.positions ? 1 : 0);
+    if (!raw || (raw.type !== 1 && raw.type !== 2)) fail('type 必须为 1（下落玩法）或 2（固定底座玩法）');
+    const version = raw.version ?? (raw.type === 1 || raw.layout && raw.bubbles && !raw.positions ? 1 : 0);
     if (version !== 1 && version !== 2) fail('version');
-    const size = number(raw.bubbleSize, 'bubbleSize');
+    const size = number(raw.bubbleSize ?? (raw.type === 1 ? 1 : undefined), 'bubbleSize');
     if (size <= 0) fail('bubbleSize');
     const limit = number(raw.timeLimit ?? timeLimit, 'timeLimit');
     const budget = number(timeLimit, '试玩 timeLimit');
     if (limit <= 0 || budget <= 0) fail('timeLimit');
-    const level: Level = { id: integer(raw.id, 'id'), type: 2, version, bubbleSize: size, timeLimit: Math.min(180, limit, budget), positions: [], conveyors: [], shared: [] };
+    const level: Level = { id: integer(raw.id, 'id'), type: raw.type, version, bubbleSize: size, timeLimit: Math.min(180, limit, budget), positions: [], conveyors: [], shared: [] };
+    if (level.type === 1) {
+        if (version !== 1 || 'positions' in raw || 'conveyors' in raw || 'layout' in raw) fail('下落玩法仅支持 version=1 和 bubbles');
+        level.positions = array(raw.bubbles, 'bubbles').map((b, id) => {
+            const type = kind(b?.type, `bubbles[${id}].type`);
+            if ('layers' in b) fail(`bubbles[${id}].layers 不属于下落玩法`);
+            const fishes = batch(b.fishes, `bubbles[${id}].fishes`, type === 2 ? 1 : 0, type === 2 ? 1 : 3);
+            return { id, type, x: 0, y: 0, queue: fishes.length ? [fishes] : [] };
+        });
+        return level;
+    }
     if (version === 1) {
         if ('positions' in raw || 'conveyors' in raw) fail('version=1 不允许 positions/conveyors');
         const bases = array(raw.layout?.bases, 'layout.bases');

@@ -17,8 +17,8 @@ const pairSpecies = (board: Board, target: Bubble) => {
 
 /** One move must complete a triple, using only fixed bubbles for both endpoints. */
 export function findGuideMove(board: Board, inView: InView = anywhere): GuideMove | null {
-    if (!board.stable || board.won) return null;
-    const bubbles = board.bubbles.filter(fixedIdle);
+    if (!board.stable || board.won || board.falling && !board.falling.settled) return null;
+    const bubbles = board.bubbles.filter(b => fixedIdle(b) && (!board.falling || board.falling.operable(b)));
     for (const target of bubbles) {
         const species = pairSpecies(board, target);
         if (species === undefined) continue;
@@ -39,20 +39,22 @@ export function findGuideMove(board: Board, inView: InView = anywhere): GuideMov
 
 export function guideMoveCurrent(board: Board, move: GuideMove, inView: InView = anywhere): boolean {
     const source = board.bubbles[move.source], target = board.bubbles[move.target];
-    return board.stable && board.revision === move.revision && !!source && !!target && fixedIdle(source) && fixedIdle(target)
+    return board.stable && !!source && !!target
+        && (!board.falling || board.falling.settled && board.falling.operable(source) && board.falling.operable(target))
+        && board.revision === move.revision && fixedIdle(source) && fixedIdle(target)
         && source.generation === move.sourceGeneration && target.generation === move.targetGeneration
         && source.front.includes(move.fish) && pairSpecies(board, target) === board.fishes.get(move.fish)!.species
         && inView(board.slot(source, board.fishes.get(move.fish)!.slot)) && inView(board.slot(target, move.slot))
         && !target.front.some(id => board.fishes.get(id)!.slot === move.slot);
 }
 
-/** Nonblocking hand: show only after 10s without pointer interaction, including startup. */
+/** Nonblocking hand: prompt as soon as startup is ready, then after 10s without interaction. */
 export class FishGuide {
     constructor(private readonly inView: InView = anywhere) {}
     move: GuideMove | null = null;
     animationTime = 0;
-    private idleTime = 0;
-    reset() { this.dismiss(); this.idleTime = 0; }
+    private idleTime = 10;
+    reset() { this.dismiss(); this.idleTime = 10; }
     activity() { this.dismiss(); this.idleTime = 0; }
     dismiss() { this.move = null; this.animationTime = 0; }
     tick(dt: number, board: Board, enabled: boolean, pointerHeld: boolean) {

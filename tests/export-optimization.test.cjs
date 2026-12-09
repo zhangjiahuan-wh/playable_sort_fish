@@ -70,7 +70,7 @@ assert Image.open(sys.argv[1]).convert('RGBA').tobytes()==Image.open(sys.argv[2]
     assert(fs.existsSync(path.join(directory,'fish-2.png')));assert(!fs.existsSync(path.join(directory,'fish-2.webp')));
 });
 
-test('compact resizes static fish with matching sprite metadata, preserves atlas alpha and retains original particle files', t => {
+test('compact resizes static fish and edges with matching metadata, preserves atlas alpha and retains other particles', t => {
     const project = fixture(t);
     execFileSync(python, ['-c', `from PIL import Image
 from pathlib import Path
@@ -99,8 +99,12 @@ for name in ['fish/fish-1', 'unity/motion/fish-1', 'unity/particles/spark', 'uni
     assert.equal(atlas.width,870);assert.equal(atlas.resized,false);assert.equal(atlas.codec,'webp-q90');
     for(const name of ['left_edge','right_edge']){
         const edge=report.images.find(i=>i.input.path.endsWith(`/${name}.png`));
-        assert.equal(edge.codec,'webp-q90');assert.equal(edge.resized,false);
-        assert.equal(edge.width,870);assert.equal(edge.height,870);assert.equal(edge.alphaIdentical,true);
+        assert.equal(edge.codec,'webp-q90');assert.equal(edge.resized,true);
+        assert.equal(edge.width,696);assert.equal(edge.height,696);assert.equal(edge.alphaIdentical,true);
+        const edgeMeta=JSON.parse(fs.readFileSync(path.join(project,edge.output.path+'.meta')));
+        assert.equal(edgeMeta.subMetas.frame.userData.rawWidth,696);
+        assert.deepEqual(edgeMeta.subMetas.frame.userData.vertices.uv,[80,80,616,616]);
+        assert.deepEqual(edgeMeta.subMetas.frame.userData.vertices.nuv,[100/870,100/870,770/870,770/870]);
     }
     const shader=report.images.find(i=>i.input.path.includes('/ui/'));
     assert.equal(shader.rgbaIdentical,true);assert.equal(shader.resized,false);
@@ -123,4 +127,39 @@ im=Image.new('RGBA',(870,870),(33,177,95,0))
 for y in range(100,770):
  for x in range(100,770):im.putpixel((x,y),(x%256,y%256,(x+y)%256,(x+y)%256))
 assert out.getchannel('A').tobytes()==im.resize((435,435),Image.Resampling.LANCZOS).getchannel('A').tobytes()`,project]);
+});
+
+test('target bubble colors keep exact alpha; all three noise inputs including TGA retain every RGBA byte in both profiles', t => {
+    const project=fixture(t);
+    execFileSync(python,['-c',`from PIL import Image
+from pathlib import Path
+import json, sys
+p=Path(sys.argv[1])/'assets/resources/unity/particles';p.mkdir(parents=True)
+im=Image.new('RGBA',(128,128))
+for y in range(128):
+ for x in range(128): im.putpixel((x,y),(x*2,y*2,(x+y)%256,(x*y)%256))
+for name in ['Tex_Paopao.png','Tex_Paopao2.png','H_Noise_152.tga','H_Noise_348.png','H_Noise_192.png']:
+ f=p/name;im.save(f,**({'compress_level':0} if f.suffix=='.png' else {}))
+ meta={'importer':'image','uuid':name,'files':['.json','.png'],'subMetas':{'frame':{'importer':'sprite-frame','userData':{'rawWidth':128,'rawHeight':128,'width':128,'height':128,'vertices':{'uv':[0,128,128,128,0,0,128,0]}}}}}
+ Path(str(f)+'.meta').write_text(json.dumps(meta))`,project]);
+    // Keep separate originals for an independent pixel comparison after encoding.
+    const directory=path.join(project,'assets/resources/unity/particles');
+    fs.cpSync(directory,path.join(project,'originals'),{recursive:true});
+    const compact=JSON.parse(execFileSync(python,[path.join(root,'tools/encode-export-images.py'),project,'compact'],{encoding:'utf8'}));
+    assert.equal(compact.images.length,5);
+    for(const row of compact.images){
+        assert(row.changed);assert.equal(row.resized,false);assert.equal(row.width,128);assert.equal(row.height,128);
+        assert(row.alphaIdentical);assert.equal(row.codec,row.input.path.includes('Tex_Paopao')?'webp-q90':'webp-lossless-exact');
+        const meta=JSON.parse(fs.readFileSync(path.join(project,row.output.path+'.meta')));
+        assert.equal(meta.uuid,path.basename(row.input.path));
+        execFileSync(python,['-c',`from PIL import Image
+import sys
+a=Image.open(sys.argv[1]).convert('RGBA');b=Image.open(sys.argv[2]).convert('RGBA')
+assert a.size==b.size
+assert a.getchannel('A').tobytes()==b.getchannel('A').tobytes()
+if sys.argv[3]=='noise': assert a.tobytes()==b.tobytes()`,path.join(project,'originals',path.basename(row.input.path)),path.join(project,row.output.path),row.input.path.includes('H_Noise')?'noise':'bubble']);
+    }
+    fs.rmSync(directory,{recursive:true});fs.cpSync(path.join(project,'originals'),directory,{recursive:true});
+    const lossless=JSON.parse(execFileSync(python,[path.join(root,'tools/encode-export-images.py'),project,'lossless'],{encoding:'utf8'}));
+    assert(lossless.images.every(row=>row.rgbaIdentical&&row.alphaIdentical&&!row.resized&&row.codec==='webp-lossless-exact'));
 });

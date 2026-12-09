@@ -38,6 +38,7 @@ async function setup(options = {}) {
     const page = await context.newPage();
     page.on('pageerror', e => { errors.push(e.message); console.error('PAGE ERROR:', e.message); });
     page.on('console', m => { if (m.type() === 'error') { errors.push(m.text()); console.error('CONSOLE ERROR:', m.text()); } });
+    page.on('requestfailed', request => { errors.push(`${request.failure()?.errorText}: ${request.url()}`); });
     let frame;
     if (options.iframe) {
         fs.writeFileSync(path.join(isolated, 'harness.html'), '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}iframe{border:0;width:360px;height:780px}</style><iframe src="playable.html"></iframe>');
@@ -46,6 +47,23 @@ async function setup(options = {}) {
     } else { await page.goto(url); frame = page.mainFrame(); }
     await frame.waitForFunction(() => window.cc?.director.getScene()?.getChildByName('Canvas')?.getComponent('Playable')?.session, null, { timeout: 60000 });
     await frame.waitForFunction(() => cc.director.getScene().getChildByName('Canvas').getComponent('Playable').currentNodes.every(c => c.ready), null, { timeout: 30000 });
+    const audio = await frame.evaluate(() => {
+        const c = cc.director.getScene().getChildByName('Canvas').getComponent('Playable');
+        return [...c.audio.pools].map(([name,pool]) => ({name,ready:pool[0].layers[0].readyState,src:pool[0].layers[0].src,error:pool[0].layers[0].error?.message}));
+    });
+    assert.equal(audio.length, 7, 'selected BGM and six effects must load in isolated HTML');
+    assert.ok(audio.every(clip => clip.ready === 4 && clip.src.startsWith('blob:') && !clip.error), 'all embedded audio must decode without sibling files');
+    await frame.evaluate(() => {
+        const a = cc.director.getScene().getChildByName('Canvas').getComponent('Playable').audio;
+        window.__testAudio = [];
+        window.__testAudioPlayed = [];
+        const play = a.play.bind(a);
+        a.play = (name,volume,pitch) => {
+            window.__testAudio.push(name); play(name,volume,pitch);
+            for (const voice of a.pools.get(name) || []) for (const layer of voice.layers)
+                layer.onplaying = () => window.__testAudioPlayed.push(name);
+        };
+    });
     return { page, frame, context, mobile: !options.desktop, cdp: await context.newCDPSession(page) };
 }
 async function state(t) {
@@ -101,17 +119,24 @@ async function settled(t) { await t.frame.waitForFunction(() => cc.director.getS
     await tap(t, { x: 490, y: 560 }); assert.equal((await state(t)).started, false);
     const fish = s.bubbles[0].front[0];
     await tap(t, s.poses.find(p => p.id === fish)); assert.equal((await state(t)).selected, fish);
+    await t.frame.waitForFunction(() => {
+        const a = cc.director.getScene().getChildByName('Canvas').getComponent('Playable').audio;
+        return a.pools.get('music')[0].layers[0].currentTime > 0 && a.pools.get('select')[0].layers[0].currentTime > 0;
+    });
+    record('Offline audio: selected BGM and all six effects decode from embedded bytes; real mouse input plays music and fish selection');
     await t.page.locator('#fish-download').click();
     assert.equal((await state(t)).signals.downloads, 1, 'separate footer CTA calls the platform once');
     assert.equal((await state(t)).pointer, false);
     await t.frame.evaluate(() => document.querySelector('#fish-download').click());
     assert.equal((await state(t)).signals.downloads, 1);
     await tap(t, s.bubbles[3].center); await settled(t); assert.ok((await state(t)).bubbles[3].front.includes(fish));
+    await t.frame.waitForFunction(() => cc.director.getScene().getChildByName('Canvas').getComponent('Playable').audio.pools.get('land').some(v=>v.layers[0].currentTime>0));
     await t.frame.evaluate(() => cc.director.getScene().getChildByName('Canvas').getComponent('Playable').restart()); s = await state(t); assert.equal(s.bubbles[3].front.length, 0); assert.ok(s.budget < 180);
     const f2 = s.bubbles[0].front[0]; await drag(t, s.poses.find(p => p.id === f2), s.bubbles[4].center); await settled(t); assert.ok((await state(t)).bubbles[4].front.includes(f2));
     await t.frame.evaluate(() => pauseGame()); s = await state(t); await t.page.waitForTimeout(400); let paused = await state(t); assert.equal(paused.remaining, s.remaining); assert.deepEqual(paused.phase, s.phase);
     const still = await artState(); await t.page.waitForTimeout(180); assert.deepEqual(await artState(), still); assert.equal(await t.page.locator('#fish-ad-ui').isVisible(), false);
     await t.frame.evaluate(() => resumeGame()); await t.page.waitForTimeout(150); assert.ok((await state(t)).remaining < s.remaining);
+    assert.equal(await t.frame.evaluate(() => cc.director.getScene().getChildByName('Canvas').getComponent('Playable').audio.pools.get('music')[0].layers[0].paused),false);
     await t.page.screenshot({ path: path.join(outputs, 'desktop.png') });
     await t.frame.evaluate(() => { gameClose(); gameClose(); gameStart(); resumeGame(); }); await t.page.waitForTimeout(100); s = await state(t); assert.equal(s.state, 'closed'); assert.deepEqual(s.signals.ended, ['closed']); assert.equal(await t.page.locator('#fish-ad-ui').isVisible(), false);
     await tap(t, { x: 0, y: -175 }); assert.equal((await state(t)).state, 'closed');
@@ -146,6 +171,11 @@ async function settled(t) { await t.frame.waitForFunction(() => cc.director.getS
     await t.frame.evaluate(() => resumeGame());
     await t.page.locator('#fish-result').waitFor({ state: 'visible' });
     s = await state(t); assert.equal(s.eliminated, 21); assert.deepEqual(s.signals.ended, ['won']); assert.equal(s.hasResult, true); assert.ok(burstFrames > 0 && particleFrames > 0);
+    await t.frame.waitForFunction(() => cc.director.getScene().getChildByName('Canvas').getComponent('Playable').audio.pools.get('victory')[0].layers[0].currentTime>0);
+    assert.ok(await t.frame.evaluate(() => {
+        const a=cc.director.getScene().getChildByName('Canvas').getComponent('Playable').audio;
+        return __testAudioPlayed.includes('pop') && a.pools.get('music')[0].layers.every(v=>v.paused);
+    }));
     await t.page.screenshot({ path: path.join(outputs, 'mobile-win.png') });
     assert.equal(await t.page.locator('#fish-result-title').innerText(), 'ONLY 1% WIN ON THE FIRST TRY!');
     assert.equal(await t.page.locator('#fish-download').isVisible(), false, 'footer CTA stays hidden during settlement');
@@ -161,6 +191,7 @@ async function settled(t) { await t.frame.waitForFunction(() => cc.director.getS
     await tap(t, s.poses.find(p => p.id === s.bubbles[0].front[0]));
     await t.frame.waitForFunction(() => cc.director.getScene().getChildByName('Canvas').getComponent('Playable').session.state === 'timeout');
     s = await state(t); assert.equal(s.remaining, 0); assert.deepEqual(s.signals.ended, ['timeout']);
+    await t.frame.waitForFunction(() => cc.director.getScene().getChildByName('Canvas').getComponent('Playable').audio.pools.get('fail')[0].layers[0].currentTime>0);
     assert.equal(await t.frame.locator('#fish-download').isVisible(), false, 'footer CTA hides when failure starts');
     await t.frame.locator('#fish-result').waitFor({state:'visible'});
     assert.equal(await t.frame.locator('#fish-download').isVisible(), false, 'footer CTA stays hidden after failure');
@@ -202,6 +233,28 @@ async function settled(t) { await t.frame.waitForFunction(() => cc.director.getS
 
     t = await setup({ preclose: true }); s = await state(t); assert.equal(s.state, 'closed'); assert.equal(s.signals.ready, 0); assert.equal(s.signals.playableReady, 0);
     record('Host close before engine load remains closed and never reports ready'); await t.context.close();
+
+    t = await setup({limit:60,level:{id:10,type:1,version:1,bubbleSize:1,bubbles:[[1,1],[1],[2,2],[2]].map(fishes=>({type:1,fishes}))}});
+    await t.frame.waitForFunction(() => { const b=cc.director.getScene().getChildByName('Canvas').getComponent('Playable').session.board;return b.falling.pending===0&&b.falling.settled; });
+    s=await state(t);
+    await tap(t,s.poses.find(p=>p.id===s.bubbles[1].front[0]));
+    await t.frame.waitForFunction(() => cc.director.getScene().getChildByName('Canvas').getComponent('Playable').audio.pools.get('music')[0].layers.every(a=>a.currentTime>0&&!a.paused));
+    await t.frame.evaluate(() => {cc.director.getScene().getChildByName('Canvas').getComponent('Playable').session.elapsed=29.99;});
+    await t.frame.waitForFunction(() => cc.director.getScene().getChildByName('Canvas').getComponent('Playable').audio.pools.get('countdown')[0].layers[0].currentTime>0);
+    assert.equal(await t.frame.evaluate(() => __testAudio.filter(n=>n==='countdown').length),1);
+    await t.frame.evaluate(() => {
+        const a=cc.director.getScene().getChildByName('Canvas').getComponent('Playable').audio;
+        a.recordGroups(2);a.burst(true);a.burst(true);
+    });
+    await t.frame.waitForFunction(() => {
+        const a=cc.director.getScene().getChildByName('Canvas').getComponent('Playable').audio;
+        return a.pools.get('pop').filter(v=>v.layers[0].currentTime>0&&v.layers[0].playbackRate>1).length>=2;
+    });
+    await t.frame.evaluate(() => {
+        const c=cc.director.getScene().getChildByName('Canvas').getComponent('Playable');c.onDestroy();
+        if(c.audio.objectUrls.size || c.audio.pools.size)throw Error('Audio blob URLs must be released');
+    });
+    record('Offline V1 audio: shared compressed BGM, 30-second warning, overlapping pitched bubble pops and blob cleanup');await t.context.close();
     assert.deepEqual(errors, []); assert.deepEqual(external, []);
     const report = { date: new Date().toISOString(), html, bytes, sha256: require('node:crypto').createHash('sha256').update(fs.readFileSync(html)).digest('hex'), status: 'PASSED', results: reports, burstFrames, particleFrames, errors, externalRequests: external, physicalDevices: 'NOT_TESTED' };
     fs.writeFileSync(path.join(outputs, 'report.json'), JSON.stringify(report, null, 2) + '\n'); console.log(JSON.stringify(report, null, 2));

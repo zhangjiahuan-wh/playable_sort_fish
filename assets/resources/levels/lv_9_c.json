@@ -1,0 +1,100 @@
+{
+  "id": 9,
+  "type": 1,
+  "version": 1,
+  "bubbleSize": 1.2,
+  "bubbles": [
+    {
+      "type": 1,
+      "fishes": [
+        1,
+        1
+      ]
+    },
+    {
+      "type": 1,
+      "fishes": [
+        2,
+        2
+      ]
+    },
+    {
+      "type": 1,
+      "fishes": [
+        3,
+        2
+      ]
+    },
+    {
+      "type": 1,
+      "fishes": [
+        3,
+        1
+      ]
+    },
+    {
+      "type": 1,
+      "fishes": [
+        4,
+        3,
+        4
+      ]
+    },
+    {
+      "type": 1,
+      "fishes": [
+        4,
+        5
+      ]
+    },
+    {
+      "type": 1,
+      "fishes": [
+        6,
+        5
+      ]
+    },
+    {
+      "type": 1,
+      "fishes": [
+        6,
+        7
+      ]
+    },
+    {
+      "type": 1,
+      "fishes": [
+        7,
+        5
+      ]
+    },
+    {
+      "type": 1,
+      "fishes": [
+        7,
+        8,
+        8
+      ]
+    },
+    {
+      "type": 1,
+      "fishes": [
+        9,
+        9
+      ]
+    },
+    {
+      "type": 1,
+      "fishes": [
+        8,
+        9
+      ]
+    },
+    {
+      "type": 1,
+      "fishes": [
+        6
+      ]
+    }
+  ]
+}

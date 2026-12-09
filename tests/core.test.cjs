@@ -14,7 +14,32 @@ test('built-in level selection keeps inline JSON priority and rejects unknown ID
     assert.deepEqual(selectLevel({levelId:24}, 3), {kind:'resource',path:'levels/lv_24_f2'});
     assert.deepEqual(selectLevel({levelId:'3'}, 24), {kind:'resource',path:'levels/lv_3_f2'});
     assert.equal(selectLevel({level:demo,levelId:999}, 3).json, demo);
-    for (const levelId of [0,1,2,999,'../demo','03',true,{},NaN]) assert.throws(()=>selectLevel({levelId},3), /关卡选择无效/);
+    for (const levelId of [0,51,999,'../demo','03',true,{},NaN]) assert.throws(()=>selectLevel({levelId},3), /关卡选择无效/);
+});
+
+test('all imported C2 levels match the import manifest and have valid rules and animated resources', () => {
+    const manifest=JSON.parse(fs.readFileSync('tests/fixtures/gameplay2-import.json','utf8'));
+    const {createHash}=require('node:crypto');
+    assert.equal(manifest.length,33);
+    for(const entry of manifest){
+        const request=selectLevel({levelId:entry.id},3); assert.equal(request.path,entry.path);
+        assert.deepEqual(selectLevel({levelId:String(entry.id)},3),request);
+        const bytes=fs.readFileSync(`assets/resources/${request.path}.json`);
+        assert.equal(createHash('sha256').update(bytes).digest('hex'),entry.sha256,entry.source);
+        const raw=JSON.parse(bytes),before=JSON.stringify(raw),level=parseLevel(raw),board=new Board(level);
+        assert.equal(level.id,entry.id);assert.equal(level.type,2);assert.equal(level.version,entry.version);
+        assert.equal(board.total,entry.total);assert.equal(board.belts.length,entry.conveyors);
+        const counts=new Map();
+        for(const f of board.fishes.values())counts.set(f.species,(counts.get(f.species)||0)+1);
+        assert.equal(counts.size,entry.species);
+        for(const [species,count] of counts){
+            assert.equal(count%3,0,`level ${entry.id}: incomplete triple for species ${species}`);
+            for(const ext of ['json','png'])assert.ok(fs.existsSync(`assets/resources/unity/motion/fish-${species}.${ext}`),`level ${entry.id}: missing ${species}.${ext}`);
+        }
+        for(let i=0;i<120;i++)board.advance(1/60);
+        conserved(board);assert.equal(board.won,false);assert.equal(board.deadlocked,false);
+        assert.equal(JSON.stringify(raw),before);
+    }
 });
 
 test('imported Unity levels retain legacy shared queues and v2 conveyor content', () => {

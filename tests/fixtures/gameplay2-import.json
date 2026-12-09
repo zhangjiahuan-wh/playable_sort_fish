@@ -1,0 +1,332 @@
+[
+  {
+    "id": 1,
+    "source": "lv_1_c2.json",
+    "path": "levels/lv_1_c2",
+    "sha256": "c1438b09738310d307446c019443e37643e0f4b00ba82bbca6aa5038009cfc93",
+    "version": 1,
+    "total": 15,
+    "species": 5,
+    "conveyors": 0
+  },
+  {
+    "id": 2,
+    "source": "lv_2_c2.json",
+    "path": "levels/lv_2_c2",
+    "sha256": "5976f6cdf573210c7e85e1cf5ba3a530c2e5eb0742bb5df31ed744696599d28b",
+    "version": 1,
+    "total": 6,
+    "species": 2,
+    "conveyors": 0
+  },
+  {
+    "id": 3,
+    "source": "lv_3_c2.json",
+    "path": "levels/lv_3_f2",
+    "sha256": "0f5513eb22b183669e5058d28c89506d5c7dc0c4a8ad5e65d529963e800fd834",
+    "version": 1,
+    "total": 60,
+    "species": 20,
+    "conveyors": 0
+  },
+  {
+    "id": 4,
+    "source": "lv_4_c2.json",
+    "path": "levels/lv_4_c2",
+    "sha256": "2c89f04adc75a46643d9395c80e25e3d3963ca3c8ecc205b773d35804a39faea",
+    "version": 1,
+    "total": 45,
+    "species": 15,
+    "conveyors": 0
+  },
+  {
+    "id": 5,
+    "source": "lv_5_c2.json",
+    "path": "levels/lv_5_c2",
+    "sha256": "085724aeb595160a86a28c7c7bcbd742706ba124a16fd2c223f373d4a68c2a5b",
+    "version": 2,
+    "total": 60,
+    "species": 20,
+    "conveyors": 0
+  },
+  {
+    "id": 6,
+    "source": "lv_6_c2.json",
+    "path": "levels/lv_6_c2",
+    "sha256": "50011508b680886093e6eee72811dc608a584800a470941e8eb9340cbf59bedd",
+    "version": 1,
+    "total": 33,
+    "species": 11,
+    "conveyors": 0
+  },
+  {
+    "id": 7,
+    "source": "lv_7_c2.json",
+    "path": "levels/lv_7_c2",
+    "sha256": "eb9d1a51512b81f682b3865fc611a37956cf7b7183f29279a4bfd4180efbdd31",
+    "version": 2,
+    "total": 60,
+    "species": 20,
+    "conveyors": 1
+  },
+  {
+    "id": 8,
+    "source": "lv_8_c2.json",
+    "path": "levels/lv_8_c2",
+    "sha256": "dd0782a65e07439a42a24257e92f81eff7f88bfa8c83a3f4798007daac75dba1",
+    "version": 2,
+    "total": 60,
+    "species": 20,
+    "conveyors": 1
+  },
+  {
+    "id": 12,
+    "source": "lv_12_c2.json",
+    "path": "levels/lv_12_c2",
+    "sha256": "e0aa3807720c7724269fceaf3ec328c9a78f4fdc9dd24c5771aa63ee58021cc6",
+    "version": 1,
+    "total": 60,
+    "species": 20,
+    "conveyors": 0
+  },
+  {
+    "id": 13,
+    "source": "lv_13_c2.json",
+    "path": "levels/lv_13_c2",
+    "sha256": "da300fdd5a05d7195397159b10413c4fa104463430a8d78665cf6be9cbca4e18",
+    "version": 1,
+    "total": 60,
+    "species": 20,
+    "conveyors": 0
+  },
+  {
+    "id": 14,
+    "source": "lv_14_c2.json",
+    "path": "levels/lv_14_c2",
+    "sha256": "76e53f1038945a70d4a29a28c1555aa35a696299e48c4e3c7bae62ce8f04e5fc",
+    "version": 2,
+    "total": 60,
+    "species": 20,
+    "conveyors": 1
+  },
+  {
+    "id": 17,
+    "source": "lv_17_c2.json",
+    "path": "levels/lv_17_c2",
+    "sha256": "e318e9cc630e0e9687d9383e4ac413ac47fdad1f5c8ab3bbd52121e893788b59",
+    "version": 1,
+    "total": 60,
+    "species": 20,
+    "conveyors": 0
+  },
+  {
+    "id": 18,
+    "source": "lv_18_c2.json",
+    "path": "levels/lv_18_c2",
+    "sha256": "57014c7fe6b2a9b487d3555acd0106d6059f79d8f089e7fe51315017171e6630",
+    "version": 2,
+    "total": 60,
+    "species": 20,
+    "conveyors": 0
+  },
+  {
+    "id": 19,
+    "source": "lv_19_c2.json",
+    "path": "levels/lv_19_c2",
+    "sha256": "235912d18a66985a791b61ccba8595843aee5b0aac74ebf62a79cece82cb2f75",
+    "version": 1,
+    "total": 60,
+    "species": 20,
+    "conveyors": 0
+  },
+  {
+    "id": 20,
+    "source": "lv_20_c2.json",
+    "path": "levels/lv_20_c2",
+    "sha256": "c441b862c0d01badd2b0b0c2968d3e7b5055aea049a3277b014b52ab12b6b656",
+    "version": 2,
+    "total": 60,
+    "species": 20,
+    "conveyors": 3
+  },
+  {
+    "id": 23,
+    "source": "lv_23_c2.json",
+    "path": "levels/lv_23_c2",
+    "sha256": "0b46b780db97de72996a559f1b21fcbeff78ec40b66c6fc3cc55bc5fd85eb461",
+    "version": 1,
+    "total": 60,
+    "species": 20,
+    "conveyors": 0
+  },
+  {
+    "id": 24,
+    "source": "lv_24_c2.json",
+    "path": "levels/lv_24_f2",
+    "sha256": "61864276fd3fd0669e362ee3ccf8144f68c3c46f907154ab9c186dfeb7888393",
+    "version": 2,
+    "total": 60,
+    "species": 20,
+    "conveyors": 1
+  },
+  {
+    "id": 25,
+    "source": "lv_25_c2.json",
+    "path": "levels/lv_25_c2",
+    "sha256": "1124e71e3572786005544e95afbcdcb42ad8487acc19fb60934aa22cedb5a891",
+    "version": 2,
+    "total": 60,
+    "species": 20,
+    "conveyors": 0
+  },
+  {
+    "id": 28,
+    "source": "lv_28_c2.json",
+    "path": "levels/lv_28_c2",
+    "sha256": "81c5195f18ca1a72f5a987dcda233ad27a9e3b440d2d303fdcfd177b754ec7a6",
+    "version": 1,
+    "total": 60,
+    "species": 20,
+    "conveyors": 0
+  },
+  {
+    "id": 29,
+    "source": "lv_29_c2.json",
+    "path": "levels/lv_29_c2",
+    "sha256": "7589e71dde1c31a784a5c20823617dfa65c820d0f0c366f3fec986e6e3ab54c5",
+    "version": 1,
+    "total": 60,
+    "species": 20,
+    "conveyors": 0
+  },
+  {
+    "id": 30,
+    "source": "lv_30_c2.json",
+    "path": "levels/lv_30_c2",
+    "sha256": "da8ff5f8749cf557e5db9fb94cff461621c1ce7cc7282eaa08a2dd411bf8585d",
+    "version": 2,
+    "total": 60,
+    "species": 20,
+    "conveyors": 2
+  },
+  {
+    "id": 33,
+    "source": "lv_33_c2.json",
+    "path": "levels/lv_33_c2",
+    "sha256": "2b1048277e2e7eccffaeb9aa2600801e72cb928c8de0f6b2c85c1ab952322543",
+    "version": 1,
+    "total": 60,
+    "species": 20,
+    "conveyors": 0
+  },
+  {
+    "id": 34,
+    "source": "lv_34_c2.json",
+    "path": "levels/lv_34_c2",
+    "sha256": "6a3a2e34da1ec8451e0963b32fdb63db9127ce21fd43024399282e38e3656b8d",
+    "version": 1,
+    "total": 60,
+    "species": 20,
+    "conveyors": 0
+  },
+  {
+    "id": 35,
+    "source": "lv_35_c2.json",
+    "path": "levels/lv_35_c2",
+    "sha256": "1a0e90025616c7aad75ae6a9cb8f444039d8312b7d93f12935a5b48022af88fe",
+    "version": 2,
+    "total": 60,
+    "species": 20,
+    "conveyors": 2
+  },
+  {
+    "id": 38,
+    "source": "lv_38_c2.json",
+    "path": "levels/lv_38_c2",
+    "sha256": "0c8cf50a93b367d1230faadb72b921057a4b9371fe0170d3a1ebe5201a711769",
+    "version": 1,
+    "total": 60,
+    "species": 20,
+    "conveyors": 0
+  },
+  {
+    "id": 39,
+    "source": "lv_39_c2.json",
+    "path": "levels/lv_39_c2",
+    "sha256": "a4ac5c32fc78b81c91f1fdc6c69bcb3ed6715c3377a895ac30c0008c491a99a1",
+    "version": 1,
+    "total": 60,
+    "species": 20,
+    "conveyors": 0
+  },
+  {
+    "id": 40,
+    "source": "lv_40_c2.json",
+    "path": "levels/lv_40_c2",
+    "sha256": "785a691e745e7fef5320699000eec72eb896d612c25064a48fc160bf4bd4b2de",
+    "version": 2,
+    "total": 60,
+    "species": 20,
+    "conveyors": 2
+  },
+  {
+    "id": 43,
+    "source": "lv_43_c2.json",
+    "path": "levels/lv_43_c2",
+    "sha256": "08978427bd5b1142cc802f263e9b3b31899ccf832779086d7b0b659e605df62e",
+    "version": 1,
+    "total": 60,
+    "species": 20,
+    "conveyors": 0
+  },
+  {
+    "id": 44,
+    "source": "lv_44_c2.json",
+    "path": "levels/lv_44_c2",
+    "sha256": "94587e10677836b9496309d8f51e746352ce6e1f08c331fee488de9add1c910a",
+    "version": 2,
+    "total": 60,
+    "species": 20,
+    "conveyors": 1
+  },
+  {
+    "id": 45,
+    "source": "lv_45_c2.json",
+    "path": "levels/lv_45_c2",
+    "sha256": "c227f7c7dd8d3e3ed4e4aad8e7c3719684fe8bb0721e75688c539772eecc3a89",
+    "version": 2,
+    "total": 60,
+    "species": 20,
+    "conveyors": 2
+  },
+  {
+    "id": 48,
+    "source": "lv_48_c2.json",
+    "path": "levels/lv_48_c2",
+    "sha256": "39e2e193a37ee4b7390a296fe3f0e42b636135bf615f4ef829ce61b0e0a25ec2",
+    "version": 1,
+    "total": 60,
+    "species": 20,
+    "conveyors": 0
+  },
+  {
+    "id": 49,
+    "source": "lv_49_c2.json",
+    "path": "levels/lv_49_c2",
+    "sha256": "0c8664dfa9042a06eb146d5e0f142997c0d196e26cb3563ea3e6bcdf809f813e",
+    "version": 1,
+    "total": 60,
+    "species": 20,
+    "conveyors": 0
+  },
+  {
+    "id": 50,
+    "source": "lv_50_c2.json",
+    "path": "levels/lv_50_c2",
+    "sha256": "2ef8aa988ffc81b34a150c992892414b42c3eb0fd3c9546b87e5c589cf8f6f7e",
+    "version": 2,
+    "total": 60,
+    "species": 20,
+    "conveyors": 1
+  }
+]

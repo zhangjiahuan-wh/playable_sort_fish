@@ -12,8 +12,7 @@ let pw;try{pw=require('playwright');}catch{pw=require('/Users/liuwankun/.cache/c
   await page.waitForFunction(()=>window.cc?.director.getScene()?.getChildByName('Canvas')?.getComponent('Playable')?.readySent,null,{timeout:60000});
   await page.evaluate(()=>{window.subject=cc.director.getScene().getChildByName('Canvas').getComponent('Playable');cc.profiler?.hideStats();});
   if(await page.evaluate(()=>{const r=document.querySelector('#GameCanvas').getBoundingClientRect();return r.width>r.height;}))await page.getByRole('button',{name:'Rotate',exact:true}).click();
-  await page.waitForTimeout(1100);assert.equal(await page.evaluate(()=>subject.guideHand.node.active),false);
-  if(expectHint) await page.waitForFunction(()=>subject.guideHand?.node.active && subject.guideHand.node.children.some(n=>n.getComponent('UnityMesh')?.geometry.length),null,{timeout:12000});
+  if(expectHint) await page.waitForFunction(()=>subject.guideHand?.node.active && subject.guideHand.node.children.some(n=>n.getComponent('UnityMesh')?.geometry.length),null,{timeout:3000});
   else assert.equal(await page.evaluate(()=>{subject.tickGuide(11);return subject.guideHand.node.active;}),false);
   return page;
  }
@@ -45,8 +44,7 @@ let pw;try{pw=require('playwright');}catch{pw=require('/Users/liuwankun/.cache/c
    await page.mouse.move(points.to.x,points.to.y,{steps:16});await page.mouse.up();
    await page.waitForFunction(()=>subject.session.board.eliminated>=3,null,{timeout:15000});
    assert.equal(await page.evaluate(()=>subject.session.started),true);
-   await page.evaluate(()=>subject.restart());await page.waitForTimeout(1100);assert.equal(await page.evaluate(()=>subject.guideHand.node.active),false);
-   await page.evaluate(()=>subject.guide.tick(8,subject.session.board,true,false));await page.waitForFunction(()=>subject.guideHand.node.active,null,{timeout:3000});
+   await page.evaluate(()=>subject.restart());await page.waitForFunction(()=>subject.guideHand.node.active,null,{timeout:3000});
    assert.equal(await page.evaluate(()=>subject.session.started),false);
    await page.setViewportSize({width:1000,height:600});await page.evaluate(()=>cc.view.setFrameSize(1000,600));
    await page.waitForFunction(()=>{const v=cc.view.getVisibleSize(),f=cc.view.getFrameSize();return f.width>f.height && Math.abs(v.width/v.height-f.width/f.height)<.001;},null,{timeout:5000});
@@ -72,6 +70,6 @@ let pw;try{pw=require('playwright');}catch{pw=require('/Users/liuwankun/.cache/c
    excluded.push(name);await page.close();
   }
   assert.deepEqual(errors,[]);fs.writeFileSync('temp/preview/guide-report.json',JSON.stringify({reports,excluded,errors,htmlExported:false},null,2));
-  console.log('PASS: original hand, no startup hint, real 10s startup/idle, held-pointer suppression, real triple drag, pause, restart, conveyor source/target exclusion, no multi-move hints, landscape and ending cleanup.');
+  console.log('PASS: original hand, immediate startup/restart hint, real 10s idle, held-pointer suppression, real triple drag, pause, conveyor source/target exclusion, no multi-move hints, landscape and ending cleanup.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

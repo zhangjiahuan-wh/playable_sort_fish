@@ -33,7 +33,7 @@ export class UnityFilm {
         if(this.data.changed)this.texture!.uploadData(this.data.pixels);
         const extent=f.extent;this.node.setPosition(f.center.x,-f.center.y);this.node.setScale(scale,scaleY,1);this.node.getComponent(UITransform)!.setContentSize(extent*2,extent*2);
         this.material.setProperty('filmCenter',new Vec4(f.center.x,f.center.y,f.radius,extent));
-        this.material.setProperty('filmCounts',new Vec4(f.actors.length,f.neighbours.length,f.hasCompensation?1:0,0));
+        this.material.setProperty('filmCounts',new Vec4(f.actors.length,f.neighbours.length,f.hasCompensation?1:0,f.radii?64:0));
         this.material.setProperty('compressionShape',new Vec4(f.smallRadius,f.maximumDent,f.compressionScale,0));
         this.material.setProperty('shape',new Vec4(0,f.opacity*opacity,1,0));
         this.material.setProperty('filmTint',new Vec4(.58*tint[0],.82*tint[1],tint[2],1));

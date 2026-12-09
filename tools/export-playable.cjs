@@ -24,6 +24,16 @@ function versionNow() {
     const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts().map(p => [p.type,p.value]));
     return `${p.year}${p.month}${p.day}-${p.hour}${p.minute}${p.second}`;
 }
+function savedPlayableParameters(project) {
+    const scenePath = path.join(project, 'assets/scenes/Main.scene');
+    if (!fs.existsSync(scenePath)) return {};
+    const scene = JSON.parse(fs.readFileSync(scenePath, 'utf8'));
+    const playable = scene.find(item => item.node && Object.hasOwn(item, 'levelId') && Object.hasOwn(item, 'timeLimit'));
+    return playable ? {
+        PLAYABLE_DEFAULT_LEVEL_ID: String(playable.levelId),
+        PLAYABLE_DEFAULT_TIME_LIMIT: String(playable.timeLimit),
+    } : {};
+}
 async function main() {
     assert.equal(process.argv.length, 2, 'Use npm run export:playable; ENFORCE_SIZE=1 enables the 5 MB gate.');
     const creator = creatorPath(), version = versionNow(), optimization = process.env.EXPORT_OPTIMIZATION || 'compact';
@@ -74,7 +84,7 @@ async function main() {
         fs.cpSync(path.join(project,'package.json'),path.join(stage,'package.json'));
         fs.cpSync(path.join(project,'docs/art'),path.join(stage,'docs/art'),{recursive:true});
         console.log('正在通过固定版本插件封装单文件 HTML…');
-        assert.equal(await run(process.execPath,[path.join(project,'tools/adapter-worker.cjs'),adapter,stage],project,path.join(dir,'adapter.log')),0,'Adapter failed; see adapter.log');
+        assert.equal(await run(process.execPath,[path.join(project,'tools/adapter-worker.cjs'),adapter,stage],project,path.join(dir,'adapter.log'),savedPlayableParameters(project)),0,'Adapter failed; see adapter.log');
         const html = path.join(stage,'build/playable/playable_sort_fish.html');
         record.manifest = check(html,web); assert(process.env.ENFORCE_SIZE !== '1' || record.manifest.under5MB,'HTML exceeds 5 MB gate');
         record.state = 'verifying'; save();

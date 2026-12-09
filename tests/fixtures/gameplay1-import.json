@@ -1,0 +1,189 @@
+[
+  {
+    "id": 9,
+    "source": "lv_9_c.json",
+    "path": "levels/lv_9_c",
+    "sha256": "eb9d6387df4133072c20854c052513d2fafeea3d98af517d38dc8ebab6c930ec",
+    "version": 1,
+    "bubbleSize": 1.2,
+    "bubbles": 13,
+    "total": 27,
+    "species": 9
+  },
+  {
+    "id": 10,
+    "source": "lv_10_c.json",
+    "path": "levels/lv_10_f",
+    "sha256": "84345d5504a35d984223639047c20ddb89735138054d68b34085413996fd1070",
+    "version": 1,
+    "bubbleSize": 1.2,
+    "bubbles": 28,
+    "total": 60,
+    "species": 20
+  },
+  {
+    "id": 11,
+    "source": "lv_11_c.json",
+    "path": "levels/lv_11_c",
+    "sha256": "eb0758963a6f04de14dd1404c681f8934bdf26f0b0352b7ce057aac6a782aaf4",
+    "version": 1,
+    "bubbleSize": 1,
+    "bubbles": 28,
+    "total": 60,
+    "species": 20
+  },
+  {
+    "id": 15,
+    "source": "lv_15_c.json",
+    "path": "levels/lv_15_c",
+    "sha256": "12d356e2f52c947fb1e4ff6b44ca5c1dc1d838da66c8c3be53e55db4b2114c78",
+    "version": 1,
+    "bubbleSize": 1.2,
+    "bubbles": 32,
+    "total": 60,
+    "species": 20
+  },
+  {
+    "id": 16,
+    "source": "lv_16_c.json",
+    "path": "levels/lv_16_c",
+    "sha256": "19291b2b82103c0d88cf45eb1d6d9270e99914331a90abcbac7e960280256f47",
+    "version": 1,
+    "bubbleSize": 1,
+    "bubbles": 32,
+    "total": 60,
+    "species": 20
+  },
+  {
+    "id": 21,
+    "source": "lv_21_c.json",
+    "path": "levels/lv_21_c",
+    "sha256": "101f68959837aec6f2261424f032989000270b94c0a4edcad68a57618bc3920f",
+    "version": 1,
+    "bubbleSize": 1.2,
+    "bubbles": 32,
+    "total": 60,
+    "species": 20
+  },
+  {
+    "id": 22,
+    "source": "lv_22_c.json",
+    "path": "levels/lv_22_c",
+    "sha256": "04b99a8cbb1a3e19afa079805062ab5df856ebc9786f593fb04005842539e7fe",
+    "version": 1,
+    "bubbleSize": 1,
+    "bubbles": 32,
+    "total": 60,
+    "species": 20
+  },
+  {
+    "id": 26,
+    "source": "lv_26_c.json",
+    "path": "levels/lv_26_c",
+    "sha256": "79b500473f62ff2feaeb393a9e1bdd9660863617f371c229f7f99926a798e8ea",
+    "version": 1,
+    "bubbleSize": 1.2,
+    "bubbles": 32,
+    "total": 60,
+    "species": 20
+  },
+  {
+    "id": 27,
+    "source": "lv_27_c.json",
+    "path": "levels/lv_27_c",
+    "sha256": "776e41b9b1c32313070eb625050c99cd25cc2a6715077b57c71b03166fdeb1c6",
+    "version": 1,
+    "bubbleSize": 1,
+    "bubbles": 32,
+    "total": 60,
+    "species": 20
+  },
+  {
+    "id": 31,
+    "source": "lv_31_c.json",
+    "path": "levels/lv_31_c",
+    "sha256": "101ae4b19fef946875a45bac8589719845575c113c38cf60fb29ce7a5144ec92",
+    "version": 1,
+    "bubbleSize": 1.2,
+    "bubbles": 32,
+    "total": 60,
+    "species": 20
+  },
+  {
+    "id": 32,
+    "source": "lv_32_c.json",
+    "path": "levels/lv_32_c",
+    "sha256": "957aa3d53e12120229b247c05dbf8f7b02dbd05b1391e8e647c2cc237add0662",
+    "version": 1,
+    "bubbleSize": 1,
+    "bubbles": 32,
+    "total": 60,
+    "species": 20
+  },
+  {
+    "id": 36,
+    "source": "lv_36_c.json",
+    "path": "levels/lv_36_c",
+    "sha256": "144df03d2cf653e3b4129f256f6f5fa84e8e55985afe8d876d9819ec623ccc86",
+    "version": 1,
+    "bubbleSize": 1.2,
+    "bubbles": 32,
+    "total": 60,
+    "species": 20
+  },
+  {
+    "id": 37,
+    "source": "lv_37_c.json",
+    "path": "levels/lv_37_c",
+    "sha256": "30be086a5d4174d7396ea35e3085ba1ea2670858e33ec5edd28c12655b279a63",
+    "version": 1,
+    "bubbleSize": 1,
+    "bubbles": 32,
+    "total": 60,
+    "species": 20
+  },
+  {
+    "id": 41,
+    "source": "lv_41_c.json",
+    "path": "levels/lv_41_c",
+    "sha256": "936f2d96f202392ff5340b82dc9c49d8663bd57b6d938f9cbee85f31b802a9f6",
+    "version": 1,
+    "bubbleSize": 1.2,
+    "bubbles": 32,
+    "total": 60,
+    "species": 20
+  },
+  {
+    "id": 42,
+    "source": "lv_42_c.json",
+    "path": "levels/lv_42_c",
+    "sha256": "82d67043f2a8875df18a57315bcd256b8f70faf26ed0cc5f8ebbdc9244a04bcb",
+    "version": 1,
+    "bubbleSize": 1,
+    "bubbles": 32,
+    "total": 60,
+    "species": 20
+  },
+  {
+    "id": 46,
+    "source": "lv_46_c.json",
+    "path": "levels/lv_46_c",
+    "sha256": "24c573eb3eb85ce1ab2f6f375feb227b228091d5e8c01a9412288b38cd7855be",
+    "version": 1,
+    "bubbleSize": 1.2,
+    "bubbles": 32,
+    "total": 60,
+    "species": 20
+  },
+  {
+    "id": 47,
+    "source": "lv_47_c.json",
+    "path": "levels/lv_47_c",
+    "sha256": "1669b15624236be1c3c41f0875272eeae54ec91646784ab7f511044f0f57e283",
+    "version": 1,
+    "bubbleSize": 1,
+    "bubbles": 32,
+    "total": 60,
+    "species": 20
+  }
+]

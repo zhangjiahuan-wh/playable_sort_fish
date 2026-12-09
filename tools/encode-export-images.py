@@ -40,14 +40,21 @@ def encode(project, profile):
     assert len(parts[-2]) == 15 and parts[-2][8] == '-' and parts[-2].replace('-', '').isdigit()
     assert profile in ('lossless', 'compact') and features.check('webp'), 'Pillow with WebP support is required'
     images = []
-    for source in sorted((project / 'assets/resources').rglob('*.png')):
+    for source in sorted([*(project / 'assets/resources').rglob('*.png'),
+                          *(project / 'assets/resources').rglob('*.tga')]):
         original = source.read_bytes()
         relative = source.relative_to(project).as_posix()
         meta_file = pathlib.Path(str(source) + '.meta')
         meta = json.loads(meta_file.read_text())
         assert meta['importer'] == 'image'
-        # Particle textures retain their original bytes and metadata in every profile.
-        if relative.startswith('assets/resources/unity/particles/'):
+        particle = relative.startswith('assets/resources/unity/particles/')
+        bubble_texture = relative in ('assets/resources/unity/particles/Tex_Paopao.png',
+                                      'assets/resources/unity/particles/Tex_Paopao2.png')
+        noise_texture = particle and pathlib.Path(relative).stem in (
+            'H_Noise_152', 'H_Noise_348', 'H_Noise_192')
+        # Noise textures are shader data, so encode them losslessly. The two
+        # bubble color textures keep exact alpha and source dimensions.
+        if particle and not (bubble_texture or noise_texture):
             with Image.open(source) as image:
                 width, height = image.size
             record = {'path': relative, 'bytes': len(original), 'sha256': digest(original)}
@@ -61,15 +68,20 @@ def encode(project, profile):
         # remain lossless; atlas dimensions and animation UVs never change.
         color_texture = (relative in ('assets/resources/unity/ui/background.png',
                                      'assets/resources/unity/ui-source/left_edge.png',
-                                     'assets/resources/unity/ui-source/right_edge.png') or static_fish
+                                     'assets/resources/unity/ui-source/right_edge.png') or bubble_texture or static_fish
                          or relative.startswith('assets/resources/unity/motion/'))
-        quality = 90
-        lossy = profile == 'compact' and color_texture
+        quality = 84 if relative == 'assets/resources/unity/ui/background.png' else 90
+        lossy = profile == 'compact' and color_texture and not noise_texture
         with Image.open(source) as image:
             assert getattr(image, 'n_frames', 1) == 1
             rgba = image.convert('RGBA')
             original_size = rgba.size
-            if profile == 'compact' and static_fish and max(rgba.size) > 435:
+            if profile == 'compact' and relative in (
+                    'assets/resources/unity/ui-source/left_edge.png',
+                    'assets/resources/unity/ui-source/right_edge.png'):
+                scale = 0.8
+                rgba = rgba.resize(tuple(max(1, round(v * scale)) for v in rgba.size), Image.Resampling.LANCZOS)
+            elif profile == 'compact' and static_fish and max(rgba.size) > 435:
                 scale = 435 / max(rgba.size)
                 rgba = rgba.resize(tuple(max(1, round(v * scale)) for v in rgba.size), Image.Resampling.LANCZOS)
             encoded = io.BytesIO()

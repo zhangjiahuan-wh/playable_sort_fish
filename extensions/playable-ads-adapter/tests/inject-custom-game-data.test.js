@@ -41,7 +41,7 @@ function assertNoStoreLinkInjection(content) {
     assert.strictEqual(content.indexOf(ANDROID_LINK), -1);
 }
 
-function assertPreservedBuildData(content, expectedTime = 180) {
+function assertPreservedBuildData(content, expectedTime = 180, expectedLevelId = 3) {
     assert.strictEqual(content.indexOf('playableDebug'), -1);
     assert.notStrictEqual(content.indexOf('window.CustomGameData.maxClickCount = 0'), -1);
     assert.strictEqual(content.indexOf('window.CustomGameData.hintDelaySeconds'), -1);
@@ -49,19 +49,23 @@ function assertPreservedBuildData(content, expectedTime = 180) {
     assert.strictEqual(content.indexOf('每天玩30分钟'), -1);
     const dataScript = Array.from(content.matchAll(/<script>([\s\S]*?)<\/script>/g))
         .map(match => match[1]).find(script => script.includes('window.CustomGameData ='));
-    const window = { CustomGameData: { level: { type: 2, id: 6 }, timeLimit: 12 } };
+    const window = { CustomGameData: { level: { type: 2, id: 6 }, levelId: 48, timeLimit: 12 } };
     require('node:vm').runInNewContext(dataScript, { window });
     assert.strictEqual(window.CustomGameData.level.id, 6);
+    assert.strictEqual(window.CustomGameData.levelId, 48);
     assert.strictEqual(window.CustomGameData.timeLimit, 12);
     assert.strictEqual(window.CustomGameData.maxClickCount, 0);
     const defaults = {};
     require('node:vm').runInNewContext(dataScript, { window: defaults });
+    assert.strictEqual(defaults.CustomGameData.levelId, expectedLevelId);
     assert.strictEqual(defaults.CustomGameData.timeLimit, expectedTime);
 }
 
 function run() {
     const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'playable-store-links-'));
     const previousEditor = global.Editor;
+    const previousLevelId = process.env.PLAYABLE_DEFAULT_LEVEL_ID;
+    const previousTimeLimit = process.env.PLAYABLE_DEFAULT_TIME_LIMIT;
 
     try {
         writeFixture(tempRoot, 'first-build');
@@ -81,11 +85,22 @@ function run() {
         adapter.run();
         const secondOutput = fs.readFileSync(outputPath, 'utf8');
         assertNoStoreLinkInjection(secondOutput);
-        assertPreservedBuildData(secondOutput, 75);
+        assertPreservedBuildData(secondOutput, 75, 24);
         assert.notStrictEqual(secondOutput.indexOf('second-build'), -1);
         assert.strictEqual(secondOutput.indexOf('first-build'), -1);
+
+        process.env.PLAYABLE_DEFAULT_LEVEL_ID = '45';
+        process.env.PLAYABLE_DEFAULT_TIME_LIMIT = '30';
+        writeFixture(tempRoot, 'third-build');
+        adapter.run();
+        const exportedDefaults = fs.readFileSync(outputPath, 'utf8');
+        assertPreservedBuildData(exportedDefaults, 30, 45);
     } finally {
         global.Editor = previousEditor;
+        if (previousLevelId === undefined) delete process.env.PLAYABLE_DEFAULT_LEVEL_ID;
+        else process.env.PLAYABLE_DEFAULT_LEVEL_ID = previousLevelId;
+        if (previousTimeLimit === undefined) delete process.env.PLAYABLE_DEFAULT_TIME_LIMIT;
+        else process.env.PLAYABLE_DEFAULT_TIME_LIMIT = previousTimeLimit;
         fs.rmSync(tempRoot, { recursive: true, force: true });
     }
 

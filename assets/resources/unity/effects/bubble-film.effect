@@ -110,6 +110,25 @@ CCProgram film-fs %{
                 int column = index-row*int(filmDataSize.z);
                 return texture(filmDataTexture,(vec2(float(column),float(row))+0.5)*filmDataSize.xy);
             }
+            float contourSample(int start, int index)
+            {
+                vec4 values = filmData(start+index/4);
+                int component = index-(index/4)*4;
+                if (component == 0) return values.x;
+                if (component == 1) return values.y;
+                if (component == 2) return values.z;
+                return values.w;
+            }
+            float contourRadius(vec2 offset, int start)
+            {
+                // The packed table is Y-down, matching boardPosition and actor centres.
+                float angle = dot(offset,offset)>0.000001 ? atan(offset.y,offset.x) : 0.0;
+                float index = fract(angle/6.28318530718)*64.0;
+                int first = int(floor(index));
+                int next = first+1;
+                if (next == 64) next = 0;
+                return mix(contourSample(start,first),contourSample(start,next),fract(index));
+            }
             float field(vec2 p)
             {
                 vec2 offsetFromCenter = p-filmCenter.xy;
@@ -128,7 +147,8 @@ CCProgram film-fs %{
                         compensation += shape.w*weight*weight*min(1.0,length2/(filmCenter.z*filmCenter.z));
                     }
                 }
-                float d = length(offsetFromCenter)-filmCenter.z-min(filmCenter.z*0.12,compensation);
+                float baseRadius = filmCounts.w>0.0 ? contourRadius(offsetFromCenter,int(filmCounts.x)*2+int(filmCounts.y)) : filmCenter.z;
+                float d = length(offsetFromCenter)-baseRadius-min(filmCenter.z*0.12,compensation);
                 float smallDent = 0.0;
                 for (int i=0; i<FILM_ACTORS; i++)
                 {
@@ -139,7 +159,8 @@ CCProgram film-fs %{
                         smallDent += (1.0-smallDent/compressionShape.y)*compressionDent(p-actor.xy,shape.xy,actor.z);
                     else
                     {
-                        float other = length(p-actor.xy)-actor.z;
+                        float actorRadius = shape.w>0.0 ? contourRadius(p-actor.xy,int(shape.w)-1) : actor.z;
+                        float other = length(p-actor.xy)-actorRadius;
                         float neighbourDent = 0.0;
                         for (int j=0; j<FILM_NEIGHBOURS; j++)
                         {
@@ -152,7 +173,7 @@ CCProgram film-fs %{
                             neighbourDent += (1.0-neighbourDent/compressionShape.y)*compressionDent(p-actor.xy,normal,compressionShape.x-inset);
                         }
                         other += actor.z-(actor.z-neighbourDent)*shape.z;
-                        d = smin(d,other,actor.w);
+                        d = mix(d,smin(d,other,actor.w),shape.x);
                     }
                 }
                 d += filmCenter.z-(filmCenter.z-smallDent)*compressionShape.z;

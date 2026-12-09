@@ -1,0 +1,228 @@
+{
+  "id": 21,
+  "type": 1,
+  "version": 1,
+  "bubbleSize": 1.2,
+  "bubbles": [
+    {
+      "type": 1,
+      "fishes": [
+        1,
+        1
+      ]
+    },
+    {
+      "type": 1,
+      "fishes": [
+        2,
+        2
+      ]
+    },
+    {
+      "type": 1,
+      "fishes": [
+        3,
+        3
+      ]
+    },
+    {
+      "type": 2,
+      "fishes": [
+        2
+      ]
+    },
+    {
+      "type": 1,
+      "fishes": [
+        4,
+        3
+      ]
+    },
+    {
+      "type": 1,
+      "fishes": [
+        4,
+        1,
+        5
+      ]
+    },
+    {
+      "type": 1,
+      "fishes": [
+        4,
+        6
+      ]
+    },
+    {
+      "type": 2,
+      "fishes": [
+        6
+      ]
+    },
+    {
+      "type": 1,
+      "fishes": [
+        5,
+        7
+      ]
+    },
+    {
+      "type": 1,
+      "fishes": [
+        6,
+        5
+      ]
+    },
+    {
+      "type": 1,
+      "fishes": [
+        7,
+        8
+      ]
+    },
+    {
+      "type": 2,
+      "fishes": [
+        8
+      ]
+    },
+    {
+      "type": 1,
+      "fishes": [
+        7,
+        9,
+        9
+      ]
+    },
+    {
+      "type": 1,
+      "fishes": [
+        10,
+        11
+      ]
+    },
+    {
+      "type": 1,
+      "fishes": [
+        10,
+        11
+      ]
+    },
+    {
+      "type": 2,
+      "fishes": [
+        12
+      ]
+    },
+    {
+      "type": 1,
+      "fishes": [
+        12,
+        13
+      ]
+    },
+    {
+      "type": 1,
+      "fishes": [
+        13,
+        14
+      ]
+    },
+    {
+      "type": 1,
+      "fishes": [
+        14,
+        15,
+        15
+      ]
+    },
+    {
+      "type": 2,
+      "fishes": [
+        10
+      ]
+    },
+    {
+      "type": 1,
+      "fishes": [
+        16,
+        17
+      ]
+    },
+    {
+      "type": 1,
+      "fishes": [
+        12,
+        16
+      ]
+    },
+    {
+      "type": 1,
+      "fishes": [
+        17,
+        9
+      ]
+    },
+    {
+      "type": 2,
+      "fishes": [
+        18
+      ]
+    },
+    {
+      "type": 1,
+      "fishes": [
+        18,
+        13
+      ]
+    },
+    {
+      "type": 1,
+      "fishes": [
+        19,
+        19,
+        11
+      ]
+    },
+    {
+      "type": 1,
+      "fishes": [
+        20,
+        20
+      ]
+    },
+    {
+      "type": 2,
+      "fishes": [
+        18
+      ]
+    },
+    {
+      "type": 1,
+      "fishes": [
+        14,
+        16
+      ]
+    },
+    {
+      "type": 1,
+      "fishes": [
+        8,
+        17
+      ]
+    },
+    {
+      "type": 1,
+      "fishes": [
+        15,
+        19
+      ]
+    },
+    {
+      "type": 2,
+      "fishes": [
+        20
+      ]
+    }
+  ]
+}
