@@ -83,7 +83,8 @@ export class BubbleDistanceField {
                 if (!pair) { pair = {depth:b.depth,generation:b.generation,wasInside:false,peak:0,phase:'separate'}; c.pairs.set(b.id,pair); }
                 if (!b.visible) { pair.wasInside=false;pair.phase='separate';continue; }
                 if (pair.depth!==b.depth||pair.generation!==b.generation) {pair.wasInside=false;pair.phase='separate';pair.depth=b.depth;pair.generation=b.generation;}
-                const d = distance(c.position,flip(b.center)), join = b.phase===0;
+                const d = distance(c.position,flip(b.center));
+                const join = b.phase === 0 && (b.id === a.origin || !board.falling?.bodies[b.id].entering);
                 if (pair.phase==='extracting' && d < pair.peak-.1) pair.wasInside=false;
                 if (join && d < b.radius) {pair.wasInside=true;pair.peak=d;pair.phase='inside';inside=b.id;}
                 else if (join && pair.wasInside && d < b.radius+sr*1.65) {pair.peak=Math.max(pair.peak,d);pair.phase='extracting';if(d<nearest){nearest=d;extracting=b.id;}}

@@ -95,7 +95,7 @@ window.CustomGameData = {
 
 `node tools/test-level-preview.cjs` 验证两关真实预览加载、动画覆盖、鼠标三消、重置和当前选择；`node tools/test-fish-preview.cjs` 逐种核验 1–20 号鱼的原图集、动画网格和实际预览。均不构建 HTML。
 
-下落玩法使用用户提供的最新 `lv_N_c.json` 原始内容，顶层 `type=1, version=1`，`bubbles` 为补充顺序；不配置底座、后层或传送带。泡泡中的 `type=1` 是三槽大泡、`type=2` 是单鱼小泡，小泡只能提供鱼。泡泡完全进入棋盘后开放操作；大泡同类三条消除，搬空的大泡破裂，耗尽的小泡移除，腾出空间后继续下落。待补充的鱼同样计入通关条件。实现与验证见 [下落玩法](docs/specs/004-falling-gameplay.md)；`node tools/test-falling-preview.cjs` 验证实际资源加载、鼠标三消、阻塞恢复、暂停和第 10 关 60 鱼通关。
+下落玩法使用用户提供的最新 `lv_N_c.json` 原始内容，顶层 `type=1, version=1`，`bubbles` 为补充顺序；不配置底座、后层或传送带。泡泡中的 `type=1` 是三槽大泡、`type=2` 是单鱼小泡。入场中的泡泡可供取鱼和原鱼归位，只有完全入场的大泡能接收外来的鱼。大泡同类三条消除，搬空的大泡破裂，耗尽的小泡移除，腾出空间后继续下落。待补充的鱼同样计入通关条件。实现与验证见 [下落玩法](docs/specs/004-falling-gameplay.md)；`node tools/test-falling-preview.cjs` 验证实际资源加载、鼠标三消、阻塞恢复、暂停和第 10 关 60 鱼通关。
 
 下落玩法已补充 Unity V1 的 64 方向软体轮廓、面积恢复、碰撞阻尼摆动、拖鱼临时避让，使用源工程参数，无新增图片或物理库。按用户要求取消闲置三条同类鱼的上浮/放大提示，保留点击选中反馈。`node tools/test-falling-motion-preview.cjs` 验证 GPU 轮廓、真实鼠标软接触、暂停冻结、闲置不放大及点击选中反馈；剩余渲染/中心求解差异见上述说明。
 

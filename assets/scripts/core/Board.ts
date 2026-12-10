@@ -108,7 +108,7 @@ export class Board {
         for (let slot = 0; slot < capacity(b); slot++) if (!used.has(slot)) { const d = distance(p, this.slot(b, slot)); if (d < dist) { best = slot; dist = d; } }
         return best;
     }
-    pickable(id: number) { return !this.won && this.bubbles.some(b => b.visible && !b.phase && (!this.falling || this.falling.operable(b)) && b.front.includes(id)); }
+    pickable(id: number) { return !this.won && this.bubbles.some(b => b.visible && !b.phase && b.front.includes(id)); }
     begin(id: number, pointer: number, point: Point): boolean {
         if (this.drag || !this.pickable(id)) return false;
         const b = this.bubbles.find(b => b.front.includes(id))!;
@@ -120,17 +120,24 @@ export class Board {
         b.front.splice(b.front.indexOf(id), 1); this.revision++; this.onSelect?.(); this.field.update(this); return true;
     }
     dragTo(pointer: number, point: Point) { if (this.drag?.pointer === pointer) { this.drag.position = { x: point.x - this.drag.offset.x, y: point.y - this.drag.offset.y }; this.field.update(this); } }
-    target(point: Point) { return this.bubbles.find(b => b.visible && !b.phase && (!this.falling || this.falling.operable(b) && b.type === 1) && distance(b.center, point) <= b.radius); }
+    private acceptsFish(b: Bubble, origin?: number) {
+        return b.visible && !b.phase && (!this.falling || b.id === origin || b.type === 1 && this.falling.operable(b));
+    }
+    target(point: Point, origin?: number) {
+        return this.bubbles.find(b => this.acceptsFish(b, origin) && distance(b.center, point) <= b.radius);
+    }
     drop(pointer: number, point: Point): boolean {
         if (!this.drag || this.drag.pointer !== pointer) return false;
         this.dragTo(pointer, point);
-        const b = this.target(point) ?? this.bubbles[this.field.visualDrop(this, point)], slot = b ? this.freeSlot(b, point, this.drag.fish) : -1;
-        if (!b || slot < 0 || this.falling && (!this.falling.operable(b) || b.type === 2 && b.id !== this.drag.origin)) { this.cancel(); return false; }
+        const b = this.target(point, this.drag.origin) ?? this.bubbles[this.field.visualDrop(this, point)];
+        if (!b || !this.acceptsFish(b, this.drag.origin)) { this.cancel(); return false; }
+        const slot = this.acceptsFish(b) ? this.freeSlot(b, point, this.drag.fish) : this.drag.originSlot;
+        if (slot < 0) { this.cancel(); return false; }
         this.release(b, slot); return true;
     }
     clickMove(id: number, target: number, point: Point): boolean {
         const b = this.bubbles[target];
-        if (!b || !b.visible || b.phase || this.falling && (!this.falling.operable(b) || b.type === 2)) return false;
+        if (!b || !this.acceptsFish(b)) return false;
         const slot = this.freeSlot(b, point, id);
         const source = this.bubbles.find(s => s.front.includes(id));
         if (slot < 0 || !source || !this.begin(id, -1, this.moves.find(m => m.fish === id)?.position ?? this.slot(source, this.fishes.get(id)!.slot))) return false;
@@ -167,8 +174,12 @@ export class Board {
         for (const b of this.bubbles) {
             if (!b.visible || b.phase || b.reveal > 0 || this.involving(b)) continue;
             if (this.falling) {
-                if (!this.falling.operable(b)) continue;
-                if (!b.front.length) { this.falling.remove(b, b.type === 1); continue; }
+                const entered = this.falling.operable(b);
+                if (!b.front.length && (entered || b.type === 2)) {
+                    this.falling.remove(b, b.type === 1);
+                    continue;
+                }
+                if (!entered) continue;
             }
             if (!b.front.length && this.hasRear(b)) { this.refill(b); continue; }
             if (!this.match(b)) continue;

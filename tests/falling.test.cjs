@@ -11,7 +11,7 @@ const { FALLING_BOUNDS } = require(path.join(process.env.BUBBLE_SORT_TEST_BUILD,
 const raw = JSON.parse(fs.readFileSync('assets/resources/levels/lv_10_f.json', 'utf8'));
 const config = bubbles => ({ id: 10, type: 1, version: 1, bubbleSize: 1.2, bubbles: bubbles.map(fishes => ({type:1,fishes})) });
 function tick(board, seconds) { for (let t = 0; t < seconds - 1e-6; t += 1/60) board.advance(1/60); }
-function settleActions(board) { for (let n=0; n<1200 && !board.stable; n++) board.advance(1/60); assert.ok(board.stable); }
+function settleActions(board, fallingTime = 1/60) { for (let n=0; n<1200 && !board.stable; n++) board.advance(1/60, fallingTime); assert.ok(board.stable); }
 function conserved(board) {
     const ids = board.bubbles.flatMap(b => b.front).concat(board.merges.flatMap(g=>g.fishes), board.drag ? [board.drag.fish] : [], [...board.fishes.values()].filter(f=>f.eliminated).map(f=>f.id));
     assert.equal(ids.length, board.total); assert.equal(new Set(ids).size, board.total);
@@ -62,7 +62,7 @@ test('supply drops from the top, collides with walls and other bubbles, blocks a
     const board = new Board(parseLevel(raw));
     board.advance(1/60);
     assert.equal(board.falling.pending,27); assert.ok(board.bubbles[0].center.y>FALLING_BOUNDS.top);
-    assert.equal(board.pickable(board.bubbles[0].front[0]),false,'entering fish are not interactive');
+    assert.equal(board.falling.operable(board.bubbles[0]),false,'entering bubbles cannot receive fish');
     const start=board.bubbles[0].center.y;board.advance(.1);assert.ok(board.bubbles[0].center.y<start);
     tick(board,40);
     const pending=board.falling.pending;assert.ok(pending>0,'a full stack retains queued bubbles');
@@ -77,6 +77,46 @@ test('supply drops from the top, collides with walls and other bubbles, blocks a
     const target=board.bubbles[0],source=active.find(b=>b!==target&&b.front.some(id=>board.fishes.get(id).species===1));
     assert.ok(source);assert.ok(board.clickMove(source.front.find(id=>board.fishes.get(id).species===1),target.id,target.center));
     settleActions(board);tick(board,8);assert.ok(board.falling.pending<pending,'removing a bubble frees room for queued supply');conserved(board);
+});
+
+test('entering bubbles supply fish and accept only a return to the reserved slot', () => {
+    for (const type of [1, 2]) {
+        const data = config([[2, 3], [1]]);
+        data.bubbles[1].type = type;
+        const board = new Board(parseLevel(data));
+        tick(board, 5);
+        const [receiver, entering] = board.bubbles;
+        const fish = entering.front[0], other = receiver.front[0];
+        const slot = board.fishes.get(fish).slot;
+        // Hold the source at the entrance while settling transfers so it cannot finish entering mid-test.
+        board.falling.bodies[entering.id].entering = true;
+        entering.center = { x: -100, y: FALLING_BOUNDS.top - entering.radius + 32 };
+        assert.ok(board.pickable(fish));
+        assert.equal(board.target(entering.center), undefined);
+        assert.equal(board.clickMove(other, entering.id, entering.center), false);
+        assert.ok(board.begin(other, 1, board.slot(receiver, 0)));
+        board.dragTo(1, entering.center);
+        assert.notEqual(board.field.contacts.get(other).owner, entering.id);
+        assert.equal(board.drop(1, entering.center), false);
+        settleActions(board, 0);
+        assert.deepEqual(entering.front, [fish]);
+
+        assert.ok(board.begin(fish, 2, board.slot(entering, slot)));
+        board.dragTo(2, { x: entering.center.x, y: entering.center.y - entering.radius - 80 });
+        assert.equal(board.occupied(entering), 1, 'the source slot stays reserved while dragging');
+        assert.ok(board.drop(2, board.slot(entering, 2)));
+        settleActions(board, 0);
+        assert.deepEqual(entering.front, [fish]);
+        assert.equal(board.fishes.get(fish).slot, slot);
+        assert.ok(board.pickable(fish));
+
+        assert.ok(board.begin(fish, 3, board.slot(entering, slot)));
+        assert.ok(board.drop(3, receiver.center));
+        settleActions(board, 0);
+        assert.ok(receiver.front.includes(fish));
+        assert.equal(entering.visible, type === 1, 'an emptied small bubble frees the entrance upon transfer');
+        conserved(board);
+    }
 });
 
 test('invalid drop and pause return fish to the moving source; empty source is removed after transfer', () => {
