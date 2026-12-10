@@ -24,6 +24,7 @@
   },
   "devDependencies": {
     "@esotericsoftware/spine-core": "^4.1.56",
+    "playwright": "^1.65.2",
     "yaml": "^2.9.1"
   }
 }

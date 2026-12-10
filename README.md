@@ -47,7 +47,7 @@ npm run author:scene        # 重建可编辑 Main.scene（会覆盖该场景）
 
 **仅在用户明确要求打包时执行导出。日常修改使用 Creator 预览验证，不自动生成 HTML。**
 
-保存代码、场景和资源后，Mac 可直接在 Finder 双击工程根目录的 **`Build.command`**，自动完成构建、封装和验证；终端显示进度及成功／失败原因。它使用磁盘上已保存的内容，运行前先保存 Creator 场景。也可在工程根目录使用以下命令：
+新检出工程时先运行 `npm ci`，安装浏览器验证所需的 Playwright。保存代码、场景和资源后，Mac 可直接在 Finder 双击工程根目录的 **`Build.command`**，自动完成构建、封装和验证。首次启用图片优化时，脚本会在 `temp/export-venv` 创建独立的 Python 环境并安装带 WebP 支持的 Pillow，后续导出会复用该环境。运行前请先保存 Creator 场景。也可在工程根目录使用以下命令：
 
 ```sh
 npm run export:playable
