@@ -7,7 +7,7 @@ const { selectLevel } = require(path.join(process.env.BUBBLE_SORT_TEST_BUILD, 'L
 const { Board, capacity } = require(path.join(process.env.BUBBLE_SORT_TEST_BUILD, 'Board.js'));
 const { Session } = require(path.join(process.env.BUBBLE_SORT_TEST_BUILD, 'Session.js'));
 const { findGuideMove, guideMoveCurrent } = require(path.join(process.env.BUBBLE_SORT_TEST_BUILD, 'Guide.js'));
-const { FALLING_BOUNDS } = require(path.join(process.env.BUBBLE_SORT_TEST_BUILD, 'Falling.js'));
+const { FALLING_OPERATION_BOUNDS } = require(path.join(process.env.BUBBLE_SORT_TEST_BUILD, 'Falling.js'));
 const raw = JSON.parse(fs.readFileSync('assets/resources/levels/lv_10_f.json', 'utf8'));
 const config = bubbles => ({ id: 10, type: 1, version: 1, bubbleSize: 1.2, bubbles: bubbles.map(fishes => ({type:1,fishes})) });
 function tick(board, seconds) { for (let t = 0; t < seconds - 1e-6; t += 1/60) board.advance(1/60); }
@@ -61,7 +61,7 @@ test('falling JSON preserves level 10 queue, 60 fish and source data; rejects mi
 test('supply drops from the top, collides with walls and other bubbles, blocks and resumes', () => {
     const board = new Board(parseLevel(raw));
     board.advance(1/60);
-    assert.equal(board.falling.pending,27); assert.ok(board.bubbles[0].center.y>FALLING_BOUNDS.top);
+    assert.equal(board.falling.pending,27); assert.ok(board.bubbles[0].center.y>board.falling.entryLineY);
     assert.equal(board.falling.operable(board.bubbles[0]),false,'entering bubbles cannot receive fish');
     const start=board.bubbles[0].center.y;board.advance(.1);assert.ok(board.bubbles[0].center.y<start);
     tick(board,40);
@@ -69,14 +69,41 @@ test('supply drops from the top, collides with walls and other bubbles, blocks a
     tick(board,2);assert.equal(board.falling.pending,pending,'blocked time cannot build up a spawn backlog');
     const active=board.bubbles.filter(b=>b.visible);
     for(const b of active) {
-        assert.ok(b.center.x-b.radius>=FALLING_BOUNDS.left-.1);assert.ok(b.center.x+b.radius<=FALLING_BOUNDS.right+.1);
-        assert.ok(b.center.y-b.radius>=FALLING_BOUNDS.bottom-.1);
+        assert.ok(b.center.x-b.radius>=board.falling.wallBounds.left-.1);assert.ok(b.center.x+b.radius<=board.falling.wallBounds.right+.1);
+        assert.ok(b.center.y-b.radius>=board.falling.wallBounds.bottom-.1);
         for(const other of active)if(other!==b)assert.ok(Math.hypot(b.center.x-other.center.x,b.center.y-other.center.y)>=b.radius+other.radius-2,'resting bubbles must not interpenetrate');
     }
     // Clear a real pair using the third matching fish, through the normal action API.
     const target=board.bubbles[0],source=active.find(b=>b!==target&&b.front.some(id=>board.fishes.get(id).species===1));
     assert.ok(source);assert.ok(board.clickMove(source.front.find(id=>board.fishes.get(id).species===1),target.id,target.center));
     settleActions(board);tick(board,8);assert.ok(board.falling.pending<pending,'removing a bubble frees room for queued supply');conserved(board);
+});
+
+test('the viewport controls entry and the padded wall independently of the operation area', () => {
+    const board = new Board(parseLevel(config([[1]])));
+    const falling = board.falling, bubble = board.bubbles[0], step = 1 / 120;
+    falling.setViewportTop(1280);
+    assert.equal(falling.entryLineY, 1280);
+    assert.equal(falling.wallBounds.top, 1304);
+
+    board.advance(step);
+    assert.ok(bubble.center.y - bubble.radius > falling.entryLineY);
+    for (let i = 0; i < 120 && bubble.center.y + bubble.radius > falling.entryLineY; i++) {
+        assert.equal(board.target(bubble.center), undefined);
+        board.advance(step);
+    }
+    assert.ok(bubble.center.y + bubble.radius <= falling.entryLineY);
+    assert.ok(bubble.center.y + bubble.radius > FALLING_OPERATION_BOUNDS.top);
+    assert.equal(board.target(bubble.center), bubble);
+    assert.equal(falling.insideOperation({ x: 0, y: FALLING_OPERATION_BOUNDS.top }), false);
+
+    falling.setViewportTop(1170);
+    bubble.center.y = falling.wallBounds.top - bubble.radius + 40;
+    board.advance(step);
+    assert.equal(falling.wallBounds.top, 1194);
+    assert.equal(bubble.center.y + bubble.radius, falling.wallBounds.top);
+    assert.ok(bubble.center.y + board.field.large[bubble.id].contactRadii[16] <= falling.wallBounds.top + 1e-8);
+    assert.equal(board.target(bubble.center), bubble, 'an entered bubble stays eligible when the viewport shrinks');
 });
 
 test('entering bubbles supply fish and accept only a return to the reserved slot', () => {
@@ -90,7 +117,7 @@ test('entering bubbles supply fish and accept only a return to the reserved slot
         const slot = board.fishes.get(fish).slot;
         // Hold the source at the entrance while settling transfers so it cannot finish entering mid-test.
         board.falling.bodies[entering.id].entering = true;
-        entering.center = { x: -100, y: FALLING_BOUNDS.top - entering.radius + 32 };
+        entering.center = { x: -100, y: board.falling.entryLineY - entering.radius + 32 };
         assert.ok(board.pickable(fish));
         assert.equal(board.target(entering.center), undefined);
         assert.equal(board.clickMove(other, entering.id, entering.center), false);

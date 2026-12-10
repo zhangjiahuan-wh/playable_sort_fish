@@ -1,11 +1,12 @@
 import type { Board, Bubble } from './Board';
 import { Point } from './Level';
-import { ImpactMotion, V1_MOTION } from './FallingMotion';
+import { ImpactMotion, MembraneBounds, V1_MOTION } from './FallingMotion';
 
 interface Body { velocity: Point; spawned: boolean; entering: boolean; removed: boolean; impact: ImpactMotion; avoidance: Point }
-export const FALLING_BOUNDS = { left: -540, right: 540, bottom: -1000, top: 950 };
+export const FALLING_OPERATION_BOUNDS = { left: -540, right: 540, bottom: -1000, top: 950 };
 const UNIT = 108; // Unity board width 10 → design width 1080.
 const FIXED_STEP = 1 / 120;
+const TOP_WALL_PADDING = 24;
 
 /** V1 supply and centre physics. Fish transfers keep their source body reserved. */
 export class FallingSimulation {
@@ -17,6 +18,8 @@ export class FallingSimulation {
     private accumulator = 0;
     private stillTime = 0;
     private randomState: number;
+    private viewportTop = 2340 / 2;
+    private readonly physicalBounds = { ...FALLING_OPERATION_BOUNDS, top: this.viewportTop + TOP_WALL_PADDING };
     constructor(private readonly board: Board) {
         this.randomState = (board.level.id + 1) >>> 0;
         this.bodies = board.bubbles.map(b => {
@@ -25,13 +28,25 @@ export class FallingSimulation {
             return { velocity: { x: 0, y: 0 }, spawned: false, entering: false, removed: false, impact: new ImpactMotion(), avoidance: { x: 0, y: 0 } };
         });
     }
+    get entryLineY() { return this.viewportTop; }
+    get wallBounds(): Readonly<MembraneBounds> { return this.physicalBounds; }
+    setViewportTop(y: number) {
+        if (!Number.isFinite(y) || y <= 0 || y === this.viewportTop) return;
+        this.viewportTop = y;
+        this.physicalBounds.top = Math.max(FALLING_OPERATION_BOUNDS.top, y + TOP_WALL_PADDING);
+        this.stillTime = 0;
+        this.board.revision++;
+    }
     get pending() { return this.bodies.length - this.next; }
     get settled() { return this.stillTime >= .25 && this.board.bubbles.every(b => !b.visible || Math.hypot(this.bodies[b.id].avoidance.x, this.bodies[b.id].avoidance.y) <= .05); }
     operable(b: Bubble) { const body = this.bodies[b.id]; return body.spawned && !body.removed && !body.entering; }
-    insideOperation(p: Point) { return p.x >= FALLING_BOUNDS.left && p.x <= FALLING_BOUNDS.right && p.y >= FALLING_BOUNDS.bottom && p.y <= FALLING_BOUNDS.top - .76 * UNIT * this.board.level.bubbleSize; }
+    insideOperation(p: Point) {
+        const { left, right, bottom, top } = FALLING_OPERATION_BOUNDS;
+        return p.x >= left && p.x <= right && p.y >= bottom && p.y <= top - .76 * UNIT * this.board.level.bubbleSize;
+    }
     private random() { this.randomState = (Math.imul(1664525, this.randomState) + 1013904223) >>> 0; return this.randomState / 4294967296; }
     private get blocked() {
-        return this.board.bubbles.some(b => b.visible && b.center.y + b.radius > FALLING_BOUNDS.top - 2);
+        return this.board.bubbles.some(b => b.visible && b.center.y + b.radius > this.entryLineY - 2);
     }
     get waitingForSupply() { return this.pending > 0 && !this.blocked; }
     remove(b: Bubble, burst = false) {
@@ -44,15 +59,17 @@ export class FallingSimulation {
     private spawn() {
         if (!this.pending || this.remaining > 0 || this.blocked) return;
         const b = this.board.bubbles[this.next], body = this.bodies[this.next];
-        const min = FALLING_BOUNDS.left + b.radius + 13, max = FALLING_BOUNDS.right - b.radius - 13;
+        const { left: wallLeft, right: wallRight, top: wallTop } = this.wallBounds;
+        const min = wallLeft + b.radius + 13, max = wallRight - b.radius - 13;
         const left = this.leftCount > this.next - this.leftCount ? false : this.leftCount < this.next - this.leftCount ? true : this.random() < .5;
-        b.center = { x: left ? min + this.random() * -min : this.random() * max, y: FALLING_BOUNDS.top + b.radius + 13 };
+        b.center = { x: left ? min + this.random() * -min : this.random() * max, y: wallTop + b.radius + 13 };
         b.visible = true; body.spawned = true; body.entering = true; body.velocity.y = -20 * UNIT;
         if (left) this.leftCount++;
         this.next++; this.remaining = .15; this.stillTime = 0; this.board.revision++;
     }
     private inverseMass(b: Bubble) {
-        const t = Math.max(0, Math.min(1, (b.center.y - FALLING_BOUNDS.bottom - b.radius) / (FALLING_BOUNDS.top - FALLING_BOUNDS.bottom - 2 * b.radius)));
+        const { bottom, top } = FALLING_OPERATION_BOUNDS;
+        const t = Math.max(0, Math.min(1, (b.center.y - bottom - b.radius) / (top - bottom - 2 * b.radius)));
         return 1 / ((b.type === 1 ? 1 : 3) * (1 - .9 * .5 * t * (1 + t)));
     }
     private walls(b: Bubble) {
@@ -66,9 +83,10 @@ export class FallingSimulation {
                 v[axis] = speed > V1_MOTION.minimumSpeed * UNIT ? -v[axis] * .85 : 0;
             }
         };
-        wall('x', FALLING_BOUNDS.left + b.radius, -1); wall('x', FALLING_BOUNDS.right - b.radius, 1);
-        wall('y', FALLING_BOUNDS.bottom + b.radius, -1);
-        if (!body.entering) wall('y', FALLING_BOUNDS.top - b.radius, 1);
+        const { left, right, bottom, top } = this.wallBounds;
+        wall('x', left + b.radius, -1); wall('x', right - b.radius, 1);
+        wall('y', bottom + b.radius, -1);
+        if (!body.entering) wall('y', top - b.radius, 1);
     }
     advance(dt: number) {
         this.accumulator += Math.min(dt, .25);
@@ -83,6 +101,7 @@ export class FallingSimulation {
     private updateAvoidance(active: Bubble[], dt: number) {
         const sources = this.board.drag ? [...this.board.moves, this.board.drag] : this.board.moves;
         const maximum = 36, small = .76 * UNIT * this.board.level.bubbleSize;
+        const { left, right, bottom, top } = this.wallBounds;
         for (const b of active) {
             const offset = this.bodies[b.id].avoidance;
             let tx = 0, ty = 0;
@@ -98,9 +117,9 @@ export class FallingSimulation {
             const blend = 1 - Math.exp(-(length > 0 ? 18 : 10) * dt);
             offset.x += (tx - offset.x) * blend; offset.y += (ty - offset.y) * blend;
             if (!length && Math.hypot(offset.x, offset.y) < maximum * .0001) offset.x = offset.y = 0;
-            offset.x = Math.max(Math.min(0, FALLING_BOUNDS.left + b.radius - b.center.x), Math.min(Math.max(0, FALLING_BOUNDS.right - b.radius - b.center.x), offset.x));
-            offset.y = Math.max(Math.min(0, FALLING_BOUNDS.bottom + b.radius - b.center.y), offset.y);
-            if (!this.bodies[b.id].entering) offset.y = Math.min(Math.max(0, FALLING_BOUNDS.top - b.radius - b.center.y), offset.y);
+            offset.x = Math.max(Math.min(0, left + b.radius - b.center.x), Math.min(Math.max(0, right - b.radius - b.center.x), offset.x));
+            offset.y = Math.max(Math.min(0, bottom + b.radius - b.center.y), offset.y);
+            if (!this.bodies[b.id].entering) offset.y = Math.min(Math.max(0, top - b.radius - b.center.y), offset.y);
             b.center.x += offset.x; b.center.y += offset.y;
         }
     }
@@ -141,7 +160,7 @@ export class FallingSimulation {
         active.forEach((b, i) => {
             if (Math.hypot(b.center.x - before[i].x, b.center.y - before[i].y) > .05) moved = true;
             const body = this.bodies[b.id];
-            if (body.entering && b.center.y + b.radius <= FALLING_BOUNDS.top) { body.entering = false; this.board.revision++; }
+            if (body.entering && b.center.y + b.radius <= this.entryLineY) { body.entering = false; this.board.revision++; }
         });
         this.stillTime = moved ? 0 : this.stillTime + dt;
         this.updateAvoidance(active, dt);

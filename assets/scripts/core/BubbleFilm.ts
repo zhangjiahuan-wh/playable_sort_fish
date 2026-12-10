@@ -4,7 +4,6 @@ import { Board, Bubble, capacity } from './Board';
 import { Point } from './Level';
 import { distance } from './Conveyor';
 import { FallingMembrane, MembraneBody } from './FallingMotion';
-import { FALLING_BOUNDS } from './Falling';
 export const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const smooth = (v: number) => { v = clamp(v); return v * v * (3 - 2 * v); };
 const sub = (a: Point, b: Point): Point => ({ x: a.x - b.x, y: a.y - b.y });
@@ -118,10 +117,11 @@ export class BubbleDistanceField {
             if(!board.falling)for(const c of this.contacts.values())if(c.owner!==b.id){const o=sub(c.position,f.center),d=length(o),overlap=f.radius+sr-d;if(d<.001||overlap<=0)continue;const inset=compressionInset(d,f.radius,sr,c.max),depth=overlap-(sr-inset*c.area)+2*smooth(overlap/8),chord=clamp((f.radius-depth)/f.radius),area=f.radius*f.radius*(Math.acos(chord)-chord*Math.sqrt(1-chord*chord)),comp=area*.65/(.75*Math.PI*f.radius);f.actors.push(actor('dent',c.position,{axis:{x:o.x/d,y:o.y/d},inset,compensation:comp,areaScale:c.area}));}
         }
         this.small=[];for(const c of this.contacts.values())if(c.owner<0){const f=c.small;f.fishId=c.fish;f.center=c.position;f.radius=sr;f.smallRadius=sr;f.fishWidth=c.size.x;f.fishHeight=c.size.y;f.compressionScale=c.area;f.actors=c.compression;this.small.push(f);}
-        if (board.falling) {
-            const bodies: MembraneBody[] = board.bubbles.filter(b => b.visible).map(b => ({ id: b.id, center: b.center, radius: b.radius, entering: board.falling!.bodies[b.id].entering, impact: board.falling!.bodies[b.id].impact }));
+        const falling = board.falling;
+        if (falling) {
+            const bodies: MembraneBody[] = board.bubbles.filter(b => b.visible).map(b => ({ id: b.id, center: b.center, radius: b.radius, entering: falling.bodies[b.id].entering, impact: falling.bodies[b.id].impact }));
             for (const c of this.contacts.values()) if(c.weight>0)bodies.push({ id: -c.fish - 1, center: flip(c.position), radius: sr, entering: true, skip: c.owner >= 0 ? c.owner : undefined, stiffness:950000*c.weight });
-            this.membrane.rebuild(bodies, FALLING_BOUNDS);
+            this.membrane.rebuild(bodies, falling.wallBounds);
             for (const b of bodies) if (b.id >= 0) {
                 const c = this.membrane.contours.get(b.id)!, f = this.large[b.id]; f.radii = c.radii; f.contactRadii = c.contact;
             }

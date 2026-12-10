@@ -4,6 +4,7 @@ import { selectLevel } from './core/LevelCatalog';
 import { Board, Bubble, Pose, Merge, REVEAL_DURATION, FUSION_DURATION } from './core/Board';
 import { distance } from './core/Conveyor';
 import { Session } from './core/Session';
+import { FALLING_OPERATION_BOUNDS } from './core/Falling';
 import { FishGuide } from './core/Guide';
 import { UnityMesh, BakedAnimation } from './UnityMesh';
 import { UnityFilm } from './UnityFilm';
@@ -106,6 +107,9 @@ export class Playable extends Component {
     private readonly hostResume = () => { this.hostPaused = false; this.syncPause(); };
     private readonly hostClose = () => { this.hostClosed = true; this.pointer = null; this.selected = -1; this.session?.close(); this.audio.setPaused(true); this.audio.stopAll(); this.hideGuide(); this.adUI?.tick(0); };
     private readonly visibility = () => { this.hidden = document.hidden; this.syncPause(); };
+    private readonly onWindowResize = () => {
+        if (this.session?.board.falling) this.refreshViewport();
+    };
 
     onLoad() {
         this.hidden = document.hidden;
@@ -116,6 +120,7 @@ export class Playable extends Component {
         this.background = this.root.getChildByName('Unity.GamePlayBg')!.getComponent(Sprite)!;
         this.refreshViewport();
         view.on('canvas-resize', this.refreshViewport, this);
+        window.addEventListener('resize', this.onWindowResize);
         this.trackLayer = this.root.getChildByName('OceanCurrents')!;
         this.rearLayer = this.root.getChildByName('RearFish')!;
         this.filmLayer = this.root.getChildByName('DistanceFilm')!;
@@ -263,8 +268,10 @@ export class Playable extends Component {
         };
         layout(this.presentation.json!.ui.hud, this.root, visible.width, visible.height);
         if (this.session) {
+            const viewportTop = visible.height / 2;
+            this.session.board.falling?.setViewportTop(viewportTop);
             // With the fish counter removed, rescued fish leave above the viewport.
-            Object.assign(this.session.board.fishHud, {x:0,y:visible.height/2+160});
+            Object.assign(this.session.board.fishHud, {x:0,y:viewportTop+160});
         }
         // Keep the source inner boundaries; extend only the outer dark fills
         // and vertical coverage when the browser reveals extra canvas area.
@@ -489,8 +496,9 @@ export class Playable extends Component {
     private down(id: number, p: { x: number; y: number }) {
         if (!this.session?.acceptsInput || this.pointer) return;
         this.guideActivity();
-        if (p.y > 950 || p.y < -1040) return;
         const b = this.session.board;
+        const operationTop = b.falling ? FALLING_OPERATION_BOUNDS.top : 950;
+        if (p.y > operationTop || p.y < -1040) return;
         const fish = b.poses().filter(f => !f.depth && !f.escaping && b.pickable(f.id) && Math.abs(f.x - p.x) < 65 * this.session!.level.bubbleSize && Math.abs(f.y - p.y) < 65 * this.session!.level.bubbleSize).sort((a, c) => distance(a, p) - distance(c, p))[0];
         const target = b.target(p);
         this.pointer = { id, from: p, point: p, fish: fish?.id ?? -1, bubble: target?.id ?? -1, generation: target?.generation ?? -1, revision: b.revision, dragged: false };
@@ -553,6 +561,7 @@ export class Playable extends Component {
     onDestroy() {
         this.alive = false; this.session?.close(); this.audio.dispose(); this.hideGuide();
         view.off('canvas-resize', this.refreshViewport, this);
+        window.removeEventListener('resize', this.onWindowResize);
         this.adUI?.dispose();
         for(const v of this.detachedFilms.values())v.destroy();
         for (const v of this.filmNodes.values()) v.destroy();
