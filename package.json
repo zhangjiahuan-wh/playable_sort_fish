@@ -5,6 +5,8 @@
     "version": "3.8.7"
   },
   "scripts": {
+    "doctor": "node tools/qa/doctor.cjs",
+    "levels": "node tools/qa/levels.cjs",
     "test": "node tools/test-core.cjs",
     "typecheck": "node tools/creator.cjs typecheck",
     "build": "node tools/creator.cjs build",
@@ -14,6 +16,7 @@
     "test:plugin": "node --test extensions/playable-ads-adapter/tests/inject-custom-game-data.test.js",
     "test:export": "node --test tests/export-optimization.test.cjs",
     "import:unity": "node tools/import-unity-art.mjs",
+    "test:levels": "node tools/test-level-preview.cjs",
     "test:preview": "node tools/test-preview.cjs",
     "test:hud": "node tools/test-hud.cjs",
     "import:presentation": "node tools/import-unity-presentation.mjs",

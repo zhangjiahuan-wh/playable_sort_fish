@@ -1,14 +1,14 @@
 // Inspect the authored HUD in Creator's live preview. No HTML export.
+const { launchIsolated, previewURL } = require('./qa/environment.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs');
-const modules='/Users/liuwankun/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/';
-let playwright,sharp;try{playwright=require('playwright');}catch{playwright=require(modules+'playwright');}try{sharp=require('sharp');}catch{sharp=require(modules+'sharp');}
 (async()=>{
- const browser=await playwright.chromium.launch({executablePath:process.env.CHROME_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true});
+ const previewAddress = await previewURL();
+ const browser = await launchIsolated();
  try{
   const page=await browser.newPage({viewport:{width:600,height:1000},deviceScaleFactor:2}),errors=[];
   page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
-  await page.addInitScript(level=>{window.CustomGameData={...window.CustomGameData,level};},JSON.parse(fs.readFileSync('tests/fixtures/board-regression.json','utf8')));
- await page.goto(process.env.CREATOR_PREVIEW_URL||'http://localhost:7456/');
+  await page.addInitScript(level=>{window.CustomGameData={...window.CustomGameData,level,timeLimit:180};},JSON.parse(fs.readFileSync('tests/fixtures/board-regression.json','utf8')));
+ await page.goto(previewAddress);
   await page.waitForFunction(()=>window.cc?.director.getScene()?.getChildByName('Canvas')?.getComponent('Playable')?.session);
   await page.evaluate(()=>cc.profiler?.hideStats());
   if(await page.evaluate(()=>{const r=document.querySelector('#GameCanvas').getBoundingClientRect();return r.width>r.height;}))await page.getByRole('button',{name:'Rotate',exact:true}).click();
@@ -21,7 +21,19 @@ let playwright,sharp;try{playwright=require('playwright');}catch{playwright=requ
   for(const [name,font]of hud.fonts)assert.equal(font,'LibreFranklin-Black',`${name} must retain its source Black font after load`);
   assert.equal(hud.top.active,true);assert.equal(hud.top.sliced,true);assert.deepEqual(hud.top.insets,[139,140,137,140]);assert.equal(hud.avatarAbsent,true);assert.equal(hud.scoreAbsent,true);assert.equal(hud.timer,'03:00');assert.equal(hud.fishCounterAbsent,true);
   fs.mkdirSync('temp/hud-fix',{recursive:true});
-  const crop=async file=>{const png=await page.locator('#GameCanvas').screenshot(),size=await sharp(png).metadata();const viewport=await page.evaluate(()=>{const r=cc.view.getViewportRect();return {x:r.x,y:r.y,width:r.width,height:r.height};});await sharp(png).extract({left:Math.round(viewport.x),top:Math.round(size.height-viewport.y-viewport.height),width:Math.round(viewport.width),height:Math.round(viewport.height)}).resize({width:688}).extract({left:0,top:0,width:688,height:148}).png().toFile(file);};
+  const crop = async file => {
+    const png = await page.locator('#GameCanvas').screenshot();
+    const data = await page.evaluate(async src => {
+      const image = new Image();
+      image.src = src;
+      await image.decode();
+      const v = cc.view.getViewportRect(), canvas = document.createElement('canvas');
+      canvas.width = 688; canvas.height = 148;
+      canvas.getContext('2d').drawImage(image, v.x, image.height - v.y - v.height, v.width, v.height, 0, 0, 688, 688 * v.height / v.width);
+      return canvas.toDataURL().split(',')[1];
+    }, 'data:image/png;base64,' + png.toString('base64'));
+    fs.writeFileSync(file, Buffer.from(data, 'base64'));
+  };
   await crop('temp/hud-fix/current.png');
   // Isolated visual fixture only: match the user's Unity screenshot values.
   // No level/session JSON, timer budget or gameplay data is changed.

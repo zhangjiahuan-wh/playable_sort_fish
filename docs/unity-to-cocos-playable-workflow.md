@@ -53,32 +53,26 @@
 | Cocos Creator 3.8.7 | 打开工程、导入资源、实时预览、CLI 构建；优先使用这个确切版本 |
 | Node.js 20 或以上、npm | 执行导入、测试及导出脚本；`Build.command` 会检查 Node 主版本 |
 | Python 3 + Pillow，包含 WebP 支持 | 仅在图片优化导出时需要；普通游戏预览不需要 Python |
-| Playwright + Google Chrome | 执行实时预览及最终 HTML 的浏览器自动化 |
+| Playwright + Chrome for Testing | 执行实时预览及最终 HTML 的浏览器自动化 |
 | Unity 源工程资源 | 重新导入美术或核对来源时需要；运行已导入的 Cocos 工程及其 HTML 不需要 Unity |
 
-本机工程目录是 `/Users/liuwankun/playable_sort_fish`。下文命令除另有说明，都在工程根目录执行；同事可把 `cd` 的路径换成自己的位置。
+下文命令除另有说明，都在工程根目录执行。`npm ci` 按锁文件安装 Spine、YAML 和 Playwright；Pillow 用于导出图片优化，不是实时预览依赖。
 
 ```sh
-cd /Users/liuwankun/playable_sort_fish
 npm ci
-```
-
-`package-lock.json` 固定 Node 依赖，包含 Spine 4.1 runtime 和 YAML 解析器。Playwright 不在当前 `devDependencies` 中。另一台机器若没有可用模块，可单独安装测试依赖：
-
-```sh
-npm install --no-save --package-lock=false playwright
+npm run doctor
 python3 -m pip install Pillow
 python3 -c "from PIL import features; print(features.check('webp'))"
 ```
 
-最后一条应输出 `True`。若系统 Python 禁止直接安装包，可在个人虚拟环境安装 Pillow，再用 `PYTHON` 指向该解释器。浏览器脚本默认使用已安装的 Google Chrome，不依赖 Playwright 自带浏览器。
+最后一条应输出 `True`。若系统 Python 禁止直接安装包，可在个人虚拟环境安装 Pillow，再用 `PYTHON` 指向该解释器。日常网页验证使用隔离 Chrome DevTools MCP。独立回归脚本只用指定的 Chrome for Testing 和临时用户目录，禁止回退到日常 Chrome。
 
 ### 2.2 打开并试玩
 
 1. 在 Cocos Dashboard 导入本项目目录，用 **3.8.7** 打开。
 2. 等待资源扫描、导入和脚本编译结束，打开 `assets/scenes/Main.scene`。
 3. 选中 `Canvas`，在 `Playable` 组件设置“选择关卡”和“关卡倒计时（秒）”。
-4. 保存场景，点击 Creator 的浏览器预览。脚本默认访问 `http://localhost:7456/`；若实际端口不同，设置 `CREATOR_PREVIEW_URL`。
+4. 保存场景，点击 Creator 的浏览器预览。`npm run levels` 会显示本工程的预览链接；必要时设置 `CREATOR_PREVIEW_URL` 指定本机地址。
 5. 预览移动端可使用 **360×780**。它与 1080×2340 设计分辨率比例相同，无须把工程设计分辨率改小。
 
 开局不操作时不扣倒计时，但传送带和环境动效可以继续运行。首次有效选鱼后计时开始。底部按钮需要先进行有效玩法操作，再单独点击，才允许调用下载接口。
@@ -132,13 +126,7 @@ temp/playable-export/<版本>/      隔离工程、中间文件与失败候选
 
 ### 4.2 读取 Unity 的依据
 
-Unity 源资源默认位于：
-
-```text
-/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish
-```
-
-该目录只读。重新导入时可以修改来源路径：
+Unity 源目录只读。仅重新导入或比对源资产时需要显式设置来源路径：
 
 ```sh
 export UNITY_SORT_FISH_ASSETS="/你的路径/SortFish/Assets/SortFish"
@@ -284,10 +272,11 @@ npm run author:scene
 ```text
 CustomGameData.level 完整 JSON
   > CustomGameData.levelId
+  > 仅 Creator 实时预览：?level=N（单个有效编号）
   > Creator 中保存的 Playable.levelId
 ```
 
-不存在的编号会明确报错。参数只在启动时读取，修改后应重新加载；内部重置继续使用本次已选配置。
+宿主传入不存在的编号会明确报错。无效、重复的 URL 关号忽略。参数只在启动时读取，修改后应重新加载；内部重置继续使用本次已选配置。
 
 ```js
 // 必须在游戏初始化之前设置；在已运行页面控制台修改不会立即切关
@@ -547,14 +536,13 @@ Creator 的 Web Mobile 构建通常生成目录资源；插件再将它们封装
 | `COCOS_TSC` | Creator 内 TypeScript 的 `bin/tsc` 路径 |
 | `UNITY_SORT_FISH_ASSETS` | 只读 Unity `Assets/SortFish` 来源 |
 | `PYTHON` | 带 Pillow/WebP 的 Python 解释器 |
-| `CHROME_PATH` | Chrome 可执行文件 |
-| `PLAYWRIGHT_MODULE` | 部分测试入口支持的 Playwright 模块路径 |
-| `CREATOR_PREVIEW_URL` | 实时预览 URL，默认 `http://localhost:7456/` |
+| `PLAYWRIGHT_MODULE` | 独立回归脚本的 Playwright 模块路径 |
+| `CREATOR_PREVIEW_URL` | 本机实时预览 URL，macOS 默认按项目识别 |
 | `PLAYABLE_HTML` | 要单独验证的已导出 HTML，需绝对路径 |
 | `PLAYABLE_REPORT_DIR` | 本次独立浏览器验证报告目录 |
 | `EXPORT_OPTIMIZATION` / `ENFORCE_SIZE` | 导出图片策略 / 5 MB 硬门槛 |
 
-不是所有旧测试都读取 `PLAYWRIGHT_MODULE` 或 `COCOS_TSC`，有些只尝试本地 `require('playwright')` 再回退个人目录。换机优先在项目本地提供 Playwright，并逐项核对脚本。导出脚本有 Windows 路径分支，但 `Build.command` 是 Mac 入口，当前不代表 Windows 已实测。
+当前浏览器验证环境为 macOS，详见 `tools/qa/environment.cjs`。导出脚本有 Windows 路径分支，但 `Build.command` 是 Mac 入口，当前不代表 Windows 已实测。
 
 ### 10.2 最终 HTML 自动验证了什么
 
@@ -584,8 +572,8 @@ records/<同版本>/
 单独复验某个旧包可以指定路径，并把新证据放到新的临时目录，保留历史 records：
 
 ```sh
-PLAYABLE_HTML="/Users/liuwankun/playable_sort_fish/output/20261208-192247/playable_sort_fish.html" \
-PLAYABLE_REPORT_DIR="/Users/liuwankun/playable_sort_fish/temp/manual-html-verification" \
+PLAYABLE_HTML="$PWD/output/20261208-192247/playable_sort_fish.html" \
+PLAYABLE_REPORT_DIR="$PWD/temp/manual-html-verification" \
 npm run test:browser
 ```
 

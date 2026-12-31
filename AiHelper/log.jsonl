@@ -1,0 +1,1 @@
+{"d":"2026-12-31","k":"工程接管","t":"建立开发规范、50 关管理表和环境检查；加入仅预览选关、引导和表现配置，保留原场景和宿主优先级。","f":["AGENTS.md","AiHelper/AI_START.md","AiHelper/levels.json","tools/qa","assets/scripts/Playable.ts","assets/scripts/core/LevelCatalog.ts"]}

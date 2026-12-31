@@ -1,11 +1,12 @@
 // Validates the live Creator preview, without building/exporting HTML.
+const { launchIsolated, previewURL } = require('./qa/environment.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs');
-let playwright;try{playwright=require(process.env.PLAYWRIGHT_MODULE||'playwright');}catch{playwright=require('/Users/liuwankun/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');}
-const {chromium}=playwright;
-(async()=>{const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true,args:['--no-sandbox']});try{
+(async()=>{
+ const previewAddress = await previewURL();
+ const browser = await launchIsolated();try{
  const page=await browser.newPage({viewport:{width:600,height:1000},hasTouch:true,locale:'en-US'}),errors=[];page.on('pageerror',e=>errors.push(e.stack));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
  await page.addInitScript(level=>{window.CustomGameData={...window.CustomGameData,level,timeLimit:180};},JSON.parse(fs.readFileSync('tests/fixtures/board-regression.json','utf8')));
- await page.goto(process.env.CREATOR_PREVIEW_URL||'http://localhost:7456/');await page.waitForFunction(()=>window.cc?.director.getScene()?.getChildByName('Canvas')?.getComponent('Playable')?.session);
+ await page.goto(previewAddress);await page.waitForFunction(()=>window.cc?.director.getScene()?.getChildByName('Canvas')?.getComponent('Playable')?.session);
  await page.waitForTimeout(1000);
  await page.evaluate(()=>cc.profiler?.hideStats());
  if(await page.evaluate(()=>{const r=document.querySelector('#GameCanvas').getBoundingClientRect();return r.width>r.height;}))await page.getByRole('button',{name:'Rotate',exact:true}).click();
@@ -62,5 +63,5 @@ const {chromium}=playwright;
  assert.equal(await page.evaluate(()=>!!window.previewSubject.find('Result')||!!window.previewSubject.find('FailurePanel')||!!window.previewSubject.find('WinBanner')),false);
  await page.locator('#fish-result').waitFor({state:'visible'});await page.screenshot({path:'temp/preview/timeout-board.png'});
  await page.evaluate(()=>window.previewSubject.restart());
- assert.deepEqual(errors,[]);fs.writeFileSync('temp/preview/report.json',JSON.stringify({date:new Date().toISOString(),creator:'3.8.7',url:process.env.CREATOR_PREVIEW_URL||'http://localhost:7456/',total:21,eliminated:21,scoreFeedbackAbsent:true,sourceParticlePrefabs:5,pageErrors:errors,inputs:['mouse drag: invalid drop and triple','touch selection'],fullClear:'Board accepted actions after mouse triple',revealedFilm,checks:['HUD/clock','no score UI or reward particles','pause freezes particles','merge/arrival tails','revealed layer restores live Sprite material, original radius, scale and data texture','21 fish cleared; board remains behind localized settlement UI','restart','final ten seconds without warning effect','timeout settlement UI'],htmlExported:false},null,2));console.log('PASS: Creator preview load, authored UI, mouse drag, touch selection, move trail, merge burst, pause, arrival, reveal material/size, full 21-fish clear, victory/timeout settlement UI and internal restart.');
+ assert.deepEqual(errors,[]);fs.writeFileSync('temp/preview/report.json',JSON.stringify({date:new Date().toISOString(),creator:'3.8.7',url:previewAddress,total:21,eliminated:21,scoreFeedbackAbsent:true,sourceParticlePrefabs:5,pageErrors:errors,inputs:['mouse drag: invalid drop and triple','touch selection'],fullClear:'Board accepted actions after mouse triple',revealedFilm,checks:['HUD/clock','no score UI or reward particles','pause freezes particles','merge/arrival tails','revealed layer restores live Sprite material, original radius, scale and data texture','21 fish cleared; board remains behind localized settlement UI','restart','final ten seconds without warning effect','timeout settlement UI'],htmlExported:false},null,2));console.log('PASS: Creator preview load, authored UI, mouse drag, touch selection, move trail, merge burst, pause, arrival, reveal material/size, full 21-fish clear, victory/timeout settlement UI and internal restart.');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1});

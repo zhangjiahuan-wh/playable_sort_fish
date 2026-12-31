@@ -48,13 +48,20 @@ export function guideMoveCurrent(board: Board, move: GuideMove, inView: InView =
         && !target.front.some(id => board.fishes.get(id)!.slot === move.slot);
 }
 
-/** Nonblocking hand: prompt as soon as startup is ready, then after 10s without interaction. */
+/** Nonblocking hand: startup and idle prompting share the same move eligibility. */
 export class FishGuide {
     constructor(private readonly inView: InView = anywhere) {}
     move: GuideMove | null = null;
     animationTime = 0;
-    private idleTime = 10;
-    reset() { this.dismiss(); this.idleTime = 10; }
+    private onStart = true;
+    private interval = 10;
+    private idleTime = this.interval;
+    configure(onStart: boolean, seconds: number) {
+        this.onStart = onStart;
+        this.interval = Number.isFinite(seconds) ? Math.min(180, Math.max(1, seconds)) : 10;
+        this.reset();
+    }
+    reset() { this.dismiss(); this.idleTime = this.onStart ? this.interval : 0; }
     activity() { this.dismiss(); this.idleTime = 0; }
     dismiss() { this.move = null; this.animationTime = 0; }
     tick(dt: number, board: Board, enabled: boolean, pointerHeld: boolean) {
@@ -64,7 +71,7 @@ export class FishGuide {
         this.idleTime += dt;
         if (this.move && !guideMoveCurrent(board, this.move, this.inView)) this.dismiss();
         if (this.move) { this.animationTime += dt; return; }
-        if (this.idleTime < 10) return;
+        if (this.idleTime < this.interval) return;
         this.move = findGuideMove(board, this.inView);
     }
 }

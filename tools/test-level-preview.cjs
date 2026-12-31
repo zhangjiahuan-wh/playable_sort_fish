@@ -1,15 +1,18 @@
 // Live Creator validation only. Does not build or export HTML.
+const { launchIsolated, previewURL } = require('./qa/environment.cjs');
 const assert = require('node:assert/strict'), fs = require('node:fs');
-let pw;try{pw=require('playwright');}catch{pw=require('/Users/liuwankun/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');}
 (async()=>{
- const browser=await pw.chromium.launch({executablePath:process.env.CHROME_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true});
+ const previewAddress = await previewURL();
+ const browser = await launchIsolated();
  const errors=[],reports=[];fs.mkdirSync('temp/preview',{recursive:true});
  try{
   for(const [id,total] of [[3,60],[24,60]]){
    const page=await browser.newPage({viewport:{width:600,height:1000}});
    page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
-   await page.addInitScript(id=>{window.CustomGameData={levelId:id,timeLimit:60};},id);
-   await page.goto(process.env.CREATOR_PREVIEW_URL||'http://localhost:7456/');
+   // Exercise the actual selected resource, not a fixture or a level injected by the host.
+   const url = new URL(previewAddress);
+   url.searchParams.set('level', String(id));
+   await page.goto(url.href);
    await page.waitForFunction(()=>window.cc?.director.getScene()?.getChildByName('Canvas')?.getComponent('Playable')?.readySent,null,{timeout:60000});
    await page.evaluate(()=>{window.subject=cc.director.getScene().getChildByName('Canvas').getComponent('Playable');cc.profiler?.hideStats();});
    if(await page.evaluate(()=>{const r=document.querySelector('#GameCanvas').getBoundingClientRect();return r.width>r.height;}))await page.getByRole('button',{name:'Rotate',exact:true}).click();
@@ -44,8 +47,10 @@ let pw;try{pw=require('playwright');}catch{pw=require('/Users/liuwankun/.cache/c
    reports.push({...initial,realMouseTriple:true,animatedFlight:flight,restart:true});await page.close();
   }
   // No host selector preserves the saved/default Inspector level.
-  const page=await browser.newPage();await page.goto(process.env.CREATOR_PREVIEW_URL||'http://localhost:7456/');await page.waitForFunction(()=>window.cc?.director.getScene()?.getChildByName('Canvas')?.getComponent('Playable')?.readySent);
-  assert.equal(await page.evaluate(()=>{const c=cc.director.getScene().getChildByName('Canvas').getComponent('Playable');return [3,10,24].includes(c.levelId)&&c.session.level.id===c.levelId;}),true);await page.close();
+  const fallback = new URL(previewAddress);
+  fallback.searchParams.delete('level');
+  const page=await browser.newPage();await page.goto(fallback.href);await page.waitForFunction(()=>window.cc?.director.getScene()?.getChildByName('Canvas')?.getComponent('Playable')?.readySent);
+  assert.equal(await page.evaluate(()=>{const c=cc.director.getScene().getChildByName('Canvas').getComponent('Playable');return c.session.level.id===c.levelId;}),true);await page.close();
   assert.deepEqual(errors,[]);fs.writeFileSync('temp/preview/levels-report.json',JSON.stringify({reports,errors,htmlExported:false},null,2));console.log('PASS: levels 3/24 load, original fish counts/assets, real pointer triple, chosen-level restart and default Inspector fallback.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

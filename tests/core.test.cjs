@@ -3,18 +3,28 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { parseLevel } = require(path.join(process.env.BUBBLE_SORT_TEST_BUILD, 'Level.js'));
-const { selectLevel } = require(path.join(process.env.BUBBLE_SORT_TEST_BUILD, 'LevelCatalog.js'));
+const { previewLevelId, selectLevel } = require(path.join(process.env.BUBBLE_SORT_TEST_BUILD, 'LevelCatalog.js'));
 const { Board, capacity } = require(path.join(process.env.BUBBLE_SORT_TEST_BUILD, 'Board.js'));
 const { Session } = require(path.join(process.env.BUBBLE_SORT_TEST_BUILD, 'Session.js'));
 const { ConveyorPath, distance } = require(path.join(process.env.BUBBLE_SORT_TEST_BUILD, 'Conveyor.js'));
 const demo = JSON.parse(fs.readFileSync('tests/fixtures/board-regression.json', 'utf8'));
+
+test('preview query selects one known ID and cannot replace host data', () => {
+    const id = previewLevelId('?foo=1&level=3', 10);
+    assert.equal(id, 3);
+    assert.equal(selectLevel(undefined, id).path, 'levels/lv_3_f2');
+    assert.equal(selectLevel({levelId:24}, id).path, 'levels/lv_24_f2');
+    assert.equal(selectLevel({level:demo}, id).json, demo);
+    for (const query of ['', '?level=', '?level=03', '?level=3&level=9', '?level=999', '?level=../demo', '?level=constructor'])
+        assert.equal(previewLevelId(query, 10), 10);
+});
 
 test('built-in level selection keeps inline JSON priority and rejects unknown IDs', () => {
     assert.deepEqual(selectLevel(undefined, 3), {kind:'resource',path:'levels/lv_3_f2'});
     assert.deepEqual(selectLevel({levelId:24}, 3), {kind:'resource',path:'levels/lv_24_f2'});
     assert.deepEqual(selectLevel({levelId:'3'}, 24), {kind:'resource',path:'levels/lv_3_f2'});
     assert.equal(selectLevel({level:demo,levelId:999}, 3).json, demo);
-    for (const levelId of [0,51,999,'../demo','03',true,{},NaN]) assert.throws(()=>selectLevel({levelId},3), /关卡选择无效/);
+    for (const levelId of [0,999,'../demo','03',true,{},NaN]) assert.throws(()=>selectLevel({levelId},3), /关卡选择无效/);
 });
 
 test('all imported C2 levels match the import manifest and have valid rules and animated resources', () => {
@@ -216,4 +226,21 @@ test('tall-screen HUD target delays elimination until the fish actually arrive',
     assert.equal(b.eliminated,3); assert.equal(b.won,true);
     const other = new Board(parseLevel(config([[1,1,1]])));
     assert.deepEqual(other.fishHud,{x:-114.5,y:1112});
+});
+
+test('management records match every runtime level and the Inspector choices', () => {
+    const { LEVEL_PATHS } = require(path.join(process.env.BUBBLE_SORT_TEST_BUILD, 'LevelCatalog.js'));
+    const records = require('../AiHelper/levels.json');
+    const ids = Object.keys(LEVEL_PATHS);
+    assert.deepEqual(Object.keys(records), ids);
+    const inspector = fs.readFileSync('assets/scripts/Playable.ts', 'utf8');
+    const choices = Array.from(inspector.matchAll(/'Level (\d+)( · 下落玩法)?': (\d+)/g));
+    assert.deepEqual(choices.map(m => m[3]), ids);
+    for (const [, id, falling, value] of choices) {
+        assert.equal(id, value);
+        const level = JSON.parse(fs.readFileSync('assets/resources/' + LEVEL_PATHS[id] + '.json'));
+        assert.equal(level.id, Number(id));
+        assert.equal(level.type, falling ? 1 : 2);
+        assert.ok(records[id].status);
+    }
 });

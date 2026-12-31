@@ -1,6 +1,7 @@
 import { _decorator, Component, Node, UITransform, Color, Label, Sprite, SpriteFrame, UIOpacity, resources, JsonAsset, input, Input, EventTouch, EventMouse, Vec3, view, ResolutionPolicy, game, Game, EffectAsset, Font, Prefab, sys, Enum } from 'cc';
 import { parseLevel } from './core/Level';
-import { selectLevel } from './core/LevelCatalog';
+import { BUILD, PREVIEW } from 'cc/env';
+import { previewLevelId, selectLevel } from './core/LevelCatalog';
 import { Board, Bubble, Pose, Merge, REVEAL_DURATION, FUSION_DURATION } from './core/Board';
 import { distance } from './core/Conveyor';
 import { Session } from './core/Session';
@@ -38,13 +39,29 @@ export class Playable extends Component {
         'Level 36 · 下落玩法': 36, 'Level 37 · 下落玩法': 37, 'Level 38': 38, 'Level 39': 39, 'Level 40': 40,
         'Level 41 · 下落玩法': 41, 'Level 42 · 下落玩法': 42, 'Level 43': 43, 'Level 44': 44, 'Level 45': 45,
         'Level 46 · 下落玩法': 46, 'Level 47 · 下落玩法': 47, 'Level 48': 48, 'Level 49': 49, 'Level 50': 50,
-    }), displayName: '选择关卡',
+    }), group: { id: '1', name: '关卡' }, displayName: '选择关卡',
         tooltip: '启动时选择内置关卡；宿主 CustomGameData.levelId 可覆盖，完整 level JSON 优先。修改后重新预览。' })
     levelId = 3;
 
-    @property({ displayName: '关卡倒计时（秒）', min: 1, max: 180, step: 1,
+    @property({ group: { id: '1', name: '关卡' }, displayName: '关卡倒计时（秒）', min: 1, max: 180, step: 1,
         tooltip: '单局倒计时上限，默认 180 秒；宿主 CustomGameData.timeLimit 优先。最终取选定参数、关卡 JSON 时限与 180 秒中的最小值，首次有效选鱼后开始计时。修改后重新预览。' })
     timeLimit = 180;
+
+    @property({ group: { id: '2', name: '引导' }, displayName: '开局立即提示',
+        tooltip: '开启后，开局和重开时有一步三消就显示手指；关闭后等到空闲时间届满。' })
+    guideOnStart = true;
+
+    @property({ group: { id: '2', name: '引导' }, displayName: '空闲提示间隔（秒）', min: 1, max: 180, step: 1,
+        tooltip: '最后一次操作后等待多久再次提示；暂停及按住时不计时。' })
+    guideIdleSeconds = 10;
+
+    @property({ group: { id: '3', name: '表现' }, displayName: '鱼待机动画倍速', min: 0.25, max: 3, step: 0.05,
+        tooltip: '只改变鱼自身的游动动画，不改变下落、触控或消除判定。' })
+    fishIdleSpeed = 1;
+
+    @property({ group: { id: '3', name: '表现' }, displayName: '显示底部下载按钮',
+        tooltip: '只控制局内常驻按钮，不影响结算按钮和真实手势校验。' })
+    showFooter = true;
 
     private root!: Node;
     private background!: Sprite;
@@ -112,6 +129,7 @@ export class Playable extends Component {
     };
 
     onLoad() {
+        this.guide.configure(this.guideOnStart, this.guideIdleSeconds);
         this.hidden = document.hidden;
         this.hostClosed = this.host.__playableLifecycle?.closed ?? false;
         this.hostPaused = this.host.__playableLifecycle?.paused ?? false;
@@ -156,11 +174,12 @@ export class Playable extends Component {
             ]);
             if (!this.alive) return;
             this.locale.setTexts(texts.json as TextOverrides, this.host.CustomGameData?.ctaText);
-            this.adUI = new PlayableAdUI({ canvas: () => game.canvas, parent: this.root, endCard, levelFail,
+            this.adUI = new PlayableAdUI({ canvas: () => game.canvas, parent: this.root, endCard, levelFail, showFooter: this.showFooter,
                 active: () => this.alive && this.readySent && !this.error && !this.hostClosed && !this.hidden && !this.hostPaused && !this.session?.paused,
                 bridge: () => typeof this.host.supermagic === 'function' ? () => this.host.supermagic!() : undefined,
                 report: name => this.report(name), locale: this.locale });
-            const request = selectLevel(this.host.CustomGameData, this.levelId);
+            const selected = PREVIEW && !BUILD ? previewLevelId(window.location.search, this.levelId) : this.levelId;
+            const request = selectLevel(this.host.CustomGameData, selected);
             const raw = request.kind === 'inline' ? request.json
                 : (await new Promise<JsonAsset>((resolve, reject) => resources.load(request.path, JsonAsset, (e, v) => e ? reject(e) : resolve(v)))).json;
             if (!this.alive) return;
@@ -456,7 +475,7 @@ export class Playable extends Component {
         const mesh = node.getComponent(UnityMesh)!;
         node.setScale(width * presentationScale * selected, width * presentationScale * selected, 1);
         mesh.enabled=true; mesh.color = tint;
-        mesh.sample(animation, this.activeTime + p.id * .137);
+        mesh.sample(animation, this.activeTime * this.fishIdleSpeed + p.id * .137);
         node.getComponent(UIOpacity)!.opacity = Math.round(Math.max(0, alpha) * 255);
     }
     update(dt: number) {

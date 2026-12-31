@@ -72,3 +72,19 @@ test('interaction before startup is ready waits the full idle interval',()=>{
  b.bubbles[0].reveal=.2;g.tick(0,b,true,false);assert.equal(g.move,null);g.activity();b.bubbles[0].reveal=0;
  g.tick(9.99,b,true,false);assert.equal(g.move,null);g.tick(.02,b,true,false);assert.ok(g.move);
 });
+
+test('configured guide delay applies on startup, activity and restart without counting pause', () => {
+    const b = board([[1,1],[2,1],[3]]), guide = new FishGuide();
+    guide.configure(false, 4);
+    for (const prepare of [() => {}, () => guide.activity(), () => guide.reset()]) {
+        prepare();
+        guide.tick(3, b, true, false);
+        guide.tick(10, b, false, false);
+        assert.equal(guide.move, null);
+        guide.tick(1, b, true, false);
+        assert.ok(guide.move);
+    }
+    guide.configure(true, 20);
+    guide.tick(0, b, true, false);
+    assert.ok(guide.move);
+});

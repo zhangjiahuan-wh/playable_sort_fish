@@ -54,6 +54,13 @@ export const LEVEL_PATHS: Readonly<Record<number, string>> = {
 
 export type LevelRequest = { kind: 'inline'; json: unknown } | { kind: 'resource'; path: string };
 
+// Only Creator preview supplies a query. Never let a URL override host data.
+export function previewLevelId(search: string, fallback: number): number {
+    const values = new URLSearchParams(search).getAll('level');
+    return values.length === 1 && Object.prototype.hasOwnProperty.call(LEVEL_PATHS, values[0])
+        ? Number(values[0]) : fallback;
+}
+
 /** Keep the existing full-JSON override; otherwise use the host ID or Inspector selection. */
 export function selectLevel(config: { level?: unknown; levelId?: unknown } | undefined, inspectorId: number): LevelRequest {
     if (config?.level != null) return { kind: 'inline', json: config.level };

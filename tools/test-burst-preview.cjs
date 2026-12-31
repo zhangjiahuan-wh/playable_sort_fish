@@ -1,10 +1,12 @@
 // Regression for an unwanted second bubble and burst occluding fish, in real Creator GPU preview.
+const { launchIsolated, previewURL } = require('./qa/environment.cjs');
 const fs=require('node:fs'),assert=require('node:assert/strict');
-let playwright;try{playwright=require(process.env.PLAYWRIGHT_MODULE||'playwright')}catch{playwright=require('/Users/liuwankun/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright')}
-(async()=>{const browser=await playwright.chromium.launch({executablePath:process.env.CHROME_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true});try{
+(async()=>{
+ const previewAddress = await previewURL();
+ const browser = await launchIsolated();try{
  const page=await browser.newPage({viewport:{width:600,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
  await page.addInitScript(level=>{window.CustomGameData={...window.CustomGameData,level};},JSON.parse(fs.readFileSync('tests/fixtures/board-regression.json','utf8')));
- await page.goto(process.env.CREATOR_PREVIEW_URL||'http://localhost:7456/');await page.waitForFunction(()=>window.cc?.director.getScene()?.getChildByName('Canvas')?.getComponent('Playable')?.session);
+ await page.goto(previewAddress);await page.waitForFunction(()=>window.cc?.director.getScene()?.getChildByName('Canvas')?.getComponent('Playable')?.session);
  await page.evaluate(()=>{window.c=cc.director.getScene().getChildByName('Canvas').getComponent('Playable');cc.profiler?.hideStats();c.hostPause();window.pb=c.particle('burst',0,0,154/.8*.5)});await page.waitForFunction(()=>pb.initialized);
  const evidence='temp/burst';fs.mkdirSync(evidence,{recursive:true});
  const boundaries=[];

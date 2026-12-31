@@ -1,6 +1,7 @@
+import environment from './qa/environment.cjs';
 // Mechanical HLSL -> GLSL port of the authored current fragment equations.
 import fs from'node:fs';
-const source=fs.readFileSync((process.env.UNITY_SORT_FISH_ASSETS || '/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish')+'/Vfx/shader/WaterCurrentStreaks.shader','utf8');
+const source=fs.readFileSync(environment.unityAssets()+'/Vfx/shader/WaterCurrentStreaks.shader','utf8');
 const declarations=source.slice(source.indexOf('            sampler2D _Textures;'),source.indexOf('            struct appdata'));
 const uniforms=[...declarations.matchAll(/(?:float|half|fixed)(4?)\s+([^;]+);/g)].flatMap(m=>m[2].split(',').map(n=>({name:n.trim(),vector:!!m[1]})));
 const vectors=uniforms.filter(v=>v.vector),scalars=uniforms.filter(v=>!v.vector);

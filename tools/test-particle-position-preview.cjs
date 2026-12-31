@@ -1,13 +1,14 @@
 // Actual Creator particle simulation: the first burst must start at its own anchor.
+const { launchIsolated, previewURL } = require('./qa/environment.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs');
-let pw;try{pw=require('playwright');}catch{pw=require('/Users/liuwankun/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');}
 (async()=>{
- const browser=await pw.chromium.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true});
+ const previewAddress = await previewURL();
+ const browser = await launchIsolated();
  try{
   const page=await browser.newPage({viewport:{width:600,height:1000}}),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>window.CustomGameData={levelId:24});
-  await page.goto(process.env.CREATOR_PREVIEW_URL||'http://localhost:7456/');
+  await page.goto(previewAddress);
   await page.waitForFunction(()=>window.cc?.director.getScene()?.getChildByName('Canvas')?.getComponent('Playable')?.readySent,null,{timeout:60000});
   await page.evaluate(()=>{window.c=cc.director.getScene().getChildByName('Canvas').getComponent('Playable');cc.profiler?.hideStats();c.hostPause();});
   const results=[];

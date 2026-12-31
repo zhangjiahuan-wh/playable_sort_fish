@@ -1,9 +1,9 @@
 // Exercises shared compressed BGM and Unity effects through the live Creator preview; never builds/exports.
+const { launchIsolated, previewURL } = require('./qa/environment.cjs');
 const assert = require('node:assert/strict'), fs = require('node:fs');
-let pw; try { pw = require('playwright'); } catch { pw = require('/Users/liuwankun/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'); }
 (async () => {
-    const executablePath=process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-    const browser = await pw.chromium.launch({executablePath,headless:true,args:['--autoplay-policy=document-user-activation-required']});
+    const previewAddress = await previewURL();
+    const browser = await launchIsolated(['--autoplay-policy=document-user-activation-required']);
     const errors = [], reports = [];
     try {
         for (const type of [2,1]) {
@@ -29,7 +29,7 @@ let pw; try { pw = require('playwright'); } catch { pw = require('/Users/liuwank
                     ? {id:10,type:1,version:1,bubbleSize:1,bubbles:batches.map(fishes=>({type:1,fishes}))}
                     : {id:1,type:2,version:2,bubbleSize:1,positions:batches.map((q,id)=>({id,type:1,x:id%2?300:-300,y:id<2?150:-350,queue:[q]}))}};
             }, type);
-            await page.goto(process.env.CREATOR_PREVIEW_URL || 'http://localhost:7456/');
+            await page.goto(previewAddress);
             await page.waitForFunction(() => window.cc?.director.getScene()?.getChildByName('Canvas')?.getComponent('Playable')?.readySent,null,{timeout:60000});
             await page.evaluate(() => {
                 window.subject = cc.director.getScene().getChildByName('Canvas').getComponent('Playable'); cc.profiler?.hideStats();
@@ -139,7 +139,7 @@ let pw; try { pw = require('playwright'); } catch { pw = require('/Users/liuwank
         const touch=await browser.newPage({viewport:{width:600,height:1000},hasTouch:true});
         touch.on('pageerror',e=>errors.push(e.stack));
         await touch.addInitScript(()=>{window.CustomGameData={levelId:3};});
-        await touch.goto(process.env.CREATOR_PREVIEW_URL || 'http://localhost:7456/');
+        await touch.goto(previewAddress);
         await touch.waitForFunction(()=>window.cc?.director.getScene()?.getChildByName('Canvas')?.getComponent('Playable')?.readySent);
         await touch.evaluate(()=>{window.subject=cc.director.getScene().getChildByName('Canvas').getComponent('Playable');});
         if(await touch.evaluate(()=>{const r=document.querySelector('#GameCanvas').getBoundingClientRect();return r.width>r.height;}))await touch.getByRole('button',{name:'Rotate',exact:true}).click();
@@ -148,13 +148,13 @@ let pw; try { pw = require('playwright'); } catch { pw = require('/Users/liuwank
         await touch.waitForFunction(()=>subject.session.started&&subject.audio.pools.get('music')[0].layers[0].currentTime>0&&subject.audio.pools.get('select')[0].layers[0].currentTime>0);
         await touch.close();
         // A permissive ad WebView/browser must start music with no interaction.
-        const autoplay=await pw.chromium.launch({executablePath,headless:true,args:['--autoplay-policy=no-user-gesture-required']});
+        const autoplay=await launchIsolated(['--autoplay-policy=no-user-gesture-required']);
         try {
             for(const type of [1,2]){
                 const page=await autoplay.newPage();
                 page.on('pageerror',e=>errors.push(e.stack));
                 await page.addInitScript(type=>{window.CustomGameData={levelId:type===1?10:3};},type);
-                await page.goto(process.env.CREATOR_PREVIEW_URL || 'http://localhost:7456/');
+                await page.goto(previewAddress);
                 await page.waitForFunction(type=>{
                     const c=window.cc?.director.getScene()?.getChildByName('Canvas')?.getComponent('Playable'),v=c?.audio.pools.get('music')?.[0];
                     return c?.readySent && !c.session.started && v.layers.every(a=>!a.paused&&a.currentTime>0);

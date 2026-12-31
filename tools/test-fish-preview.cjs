@@ -1,7 +1,7 @@
 // Validate the actual 20 source animations in Creator preview. No HTML export.
+const { launchIsolated, previewURL } = require('./qa/environment.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs'),crypto=require('node:crypto');
-let pw;try{pw=require('playwright');}catch{pw=require('/Users/liuwankun/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');}
-const source=process.env.UNITY_SORT_FISH_ASSETS||'/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish';
+const source=require('./qa/environment.cjs').unityAssets();
 const hash=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
 for(let id=1;id<=20;id++){
  const base=`assets/resources/unity/motion/fish-${id}`,a=JSON.parse(fs.readFileSync(base+'.json'));
@@ -11,12 +11,13 @@ for(let id=1;id<=20;id++){
  assert.ok(a.frames.some(f=>JSON.stringify(f)!==JSON.stringify(a.frames[0])),`fish ${id}: animated geometry`);
 }
 (async()=>{
- const browser=await pw.chromium.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true});
+ const previewAddress = await previewURL();
+ const browser = await launchIsolated();
  try{
   const page=await browser.newPage({viewport:{width:600,height:1000}}),errors=[];
   page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
   await page.addInitScript(()=>{window.CustomGameData={levelId:24};});
-  await page.goto(process.env.CREATOR_PREVIEW_URL||'http://localhost:7456/');
+  await page.goto(previewAddress);
   await page.waitForFunction(()=>window.cc?.director.getScene()?.getChildByName('Canvas')?.getComponent('Playable')?.readySent,null,{timeout:60000});
   if(await page.evaluate(()=>{const r=document.querySelector('#GameCanvas').getBoundingClientRect();return r.width>r.height;}))await page.getByRole('button',{name:'Rotate',exact:true}).click();
   const checked=await page.evaluate(()=>{

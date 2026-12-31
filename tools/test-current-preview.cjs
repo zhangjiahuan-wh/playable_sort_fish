@@ -1,16 +1,17 @@
 // Source-bound regression for current widths and shader timing in the real Creator preview.
+const { launchIsolated, previewURL } = require('./qa/environment.cjs');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-let playwright;try{playwright=require('playwright')}catch{playwright=require('/Users/liuwankun/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright')}
 const near=(a,b,label,tolerance=1e-5)=>assert.ok(Math.abs(a-b)<tolerance,`${label}: ${a} != ${b}`);
 (async()=>{
- const {unityYaml}=await import('./unity-yaml.mjs'),source=process.env.UNITY_SORT_FISH_ASSETS||'/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish';
+ const {unityYaml}=await import('./unity-yaml.mjs'),source=require('./qa/environment.cjs').unityAssets();
  const docs=unityYaml(path.join(source,'Vfx/Prefab/Vfx_FlowPath.prefab')),line=docs.find(d=>d.name==='LineRenderer').data,behaviour=docs.find(d=>d.data.flowReferenceLength!==undefined).data;
  const defines=fs.readFileSync(path.join(source,'Scripts/Runtime/GamePlay/BubbleFishV2/Defines/GamePlayDefines.cs'),'utf8'),adapt=fs.readFileSync(path.join(source,'Scripts/Runtime/UI/Utls/AdaptUtil.cs'),'utf8');
  const units=Number(defines.match(/BoardWidth\s*=\s*([\d.]+)f/)[1])/Number(adapt.match(/DesignScreenWidth\s*=\s*(\d+)/)[1]);
- const browser=await playwright.chromium.launch({executablePath:process.env.CHROME_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true});try{
+ const previewAddress = await previewURL();
+ const browser = await launchIsolated();try{
   const page=await browser.newPage({viewport:{width:1180,height:2500}}),errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
   await page.addInitScript(level=>{window.CustomGameData={...window.CustomGameData,level};},JSON.parse(fs.readFileSync('tests/fixtures/board-regression.json','utf8')));
- await page.goto(process.env.CREATOR_PREVIEW_URL||'http://localhost:7456/');await page.waitForFunction(()=>window.cc?.director.getScene()?.getChildByName('Canvas')?.getComponent('Playable')?.session&&cc.director.getScene().getChildByName('Canvas').getComponent('Playable').currentNodes.length===2&&cc.director.getScene().getChildByName('Canvas').getComponent('Playable').currentNodes.every(c=>c.ready));
+ await page.goto(previewAddress);await page.waitForFunction(()=>window.cc?.director.getScene()?.getChildByName('Canvas')?.getComponent('Playable')?.session&&cc.director.getScene().getChildByName('Canvas').getComponent('Playable').currentNodes.length===2&&cc.director.getScene().getChildByName('Canvas').getComponent('Playable').currentNodes.every(c=>c.ready));
   const imported=await page.evaluate(()=>{window.c=cc.director.getScene().getChildByName('Canvas').getComponent('Playable');c.hostPause();cc.profiler.hideStats();c.restart();return c.presentation.json.current});
   await page.waitForFunction(()=>c.currentNodes.length===2&&c.currentNodes.every(v=>v.ready));
   assert.equal(imported.segmentsPerSpan,behaviour.segmentsPerSpan);assert.equal(imported.flowReferenceLength,behaviour.flowReferenceLength);assert.equal(imported.bubbleAppearanceReferenceLength,behaviour.bubbleAppearanceReferenceLength);near(imported.worldUnitsPerPixel,units,'world units');assert.deepEqual(imported.parameters,JSON.parse(JSON.stringify(line.m_Parameters)));

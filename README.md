@@ -6,6 +6,20 @@
 
 完整的迁移方法、环境准备、代码分工、关卡配置、HTML 构建与故障排查见 [Unity → Cocos 与单文件 HTML 交接手册](docs/unity-to-cocos-playable-workflow.md)。
 
+## 日常开发
+
+[开工流程](AiHelper/AI_START.md) · [关卡管理](AiHelper/GAME_SPEC.md) · [模块导航](AiHelper/FRAMEWORK.md) · [美术交接](ArtSource/README.md)
+
+打开 Creator 3.8.7 后，在工程根目录运行：
+
+```sh
+npm run doctor                # 只读检查环境、已保存的关卡配置、资源和预览地址
+npm run levels -- 3,9-10,24   # 获取指定关卡预览链接；不传参数看全部
+npm run levels -- --type 1    # 仅下落关卡；2 为固定底座
+```
+
+在实际预览地址后加 `?level=9` 临时选关，去掉参数回到场景保存值。无需保存场景，不能用此参数修改正式包。Canvas → Playable 集中管理关卡、倒计时、开局引导、空闲时间、鱼待机动画倍速和底部按钮。修改 Inspector 后重新预览。
+
 ## 在 Creator 中预览和调整
 
 开发时直接预览 **Creator 工程**。正式单文件 HTML 使用下方 `export:playable` 流程；`output/` 中按时间保存的包与同版 `records/` 对应。旧 `build/playable/playable_sort_fish.html` 由历史构建入口生成，不能用它判断最新导出效果。
@@ -19,13 +33,14 @@
 npm test                    # 核心规则、气泡接触/面积/容量、引导与动画测试
 npm run typecheck           # Creator 自带 TypeScript
 npm run test:film           # 实际鼠标验证进入/拉颈/断开/回推与 GPU 接触数量
-npm run test:preview        # 正在运行的 Creator 预览，默认 localhost:7456
+npm run test:preview        # 自动确认当前工程的 Creator 预览
+npm run test:levels         # 独立上下文专项回归，URL 选关、搬鱼和默认关卡
 npm run import:unity        # 从只读 Unity 项目导入鱼动画图集与动画
 npm run import:presentation # 导入源 HUD、Spine 和核心粒子数据
 npm run author:scene        # 重建可编辑 Main.scene（会覆盖该场景）
 ```
 
-导入后如 Creator 没有自动刷新 JSON/动画资源，可在 Assets 对该资源执行 **Reimport Asset**；代码缓存和资源数据库是两套缓存。浏览器检查需 Playwright 和 Chrome，部分入口支持 `PLAYWRIGHT_MODULE`，可使用 `CHROME_PATH`、`CREATOR_PREVIEW_URL`。Creator/TS 路径可设置 `COCOS_CREATOR`、`COCOS_TSC`；部分旧辅助脚本仍含个人路径，换机时先核对，详见交接手册。
+导入后如 Creator 没有自动刷新 JSON/动画资源，可在 Assets 对该资源执行 **Reimport Asset**；代码缓存和资源数据库是两套缓存。日常网页验证用隔离 Chrome DevTools MCP。专项脚本只用指定 Chrome for Testing；不能回退日常浏览器。macOS 自动识别 Creator 进程和网页标题，必要时设置 `CREATOR_PREVIEW_URL` 指定本机地址。Creator/TS 可设置 `COCOS_CREATOR`、`COCOS_TSC`。
 
 手指引导复用 Unity `GameGuideView` 原动画：开局或重开时棋盘准备好即提示，操作后连续 10 秒未操作再提示；仅在固定气泡之间提示移动一次即可三消的鱼，来源和目标均排除传送带。操作时立即隐藏，暂停和结算期间不显示。可用 `node tools/test-guide-preview.cjs` 验证实时预览，详见 [手指引导](docs/specs/003-fish-guide.md)。
 
@@ -39,7 +54,7 @@ npm run author:scene        # 重建可编辑 Main.scene（会覆盖该场景）
 
 第 1–20 种鱼使用原 Spine 4.1 atlas、UV、网格和形变，原出现/汇聚骨骼曲线控制换层与三消，飞鱼复用同一套动态网格和图集，使用源二阶贝塞尔路径和错开到达时序。补齐破泡、搬鱼/飞鱼拖尾、鱼到达、环境水，共 5 类 prefab、14 个源粒子系统和 2 条源 TrailRenderer；已移除分数面板、连击计分、加分飘字、分数飞星及其拖尾和到达特效。气泡接触、进入前挤压、进入历史、拉出融合膜颈、返回脱离、多邻居压挤、64方向面积保持、GPU距离场、可视膜命中、自动归位避障与泡内鱼避让均按 Unity V2 源码迁移。没有加入道具或广告复活功能。
 
-资源读取默认 `/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish`，可用 `UNITY_SORT_FISH_ASSETS` 改路径。源工程保持只读。Unity Spine 4.1 经离线采样由 Cocos UI mesh 绘制；当前仅保留 1–20 鱼种的动画图集和待机动画；更换 JSON 后重跑导入会复制图集并采样新使用鱼种。源资源清单见 `docs/art/`。
+重新导入前必须设置 `UNITY_SORT_FISH_ASSETS` 指向 Unity 的 `Assets/SortFish`。日常预览无需源工程。源工程保持只读。Unity Spine 4.1 经离线采样由 Cocos UI mesh 绘制；当前仅保留 1–20 鱼种的动画图集和待机动画；更换 JSON 后重跑导入会复制图集并采样新使用鱼种。源资源清单见 `docs/art/`。
 
 当前仍有视觉近似，**不视为逐像素还原完成**：洋流缺失源主贴图，屏幕抓取折射以静态源背景代替；部分粒子噪声、3D 发射形状/投影、Add 材质分支未完全等同 Unity。详细验证和边界见 [验证记录](docs/specs/001-unity-v2-core/verification.md)。
 
@@ -69,7 +84,7 @@ npm run export:playable
 - `records/<相同版本>/`：资源 manifest、HTML SHA256、日志、截图、验证记录和优化前冻结输入；优化包还有 `optimization.json`，记录鱼种裁减和逐图编码／校验；同版本拒绝覆盖。
 - `temp/playable-export/<版本>/`：中间构建或失败候选；验证失败不会写入正式 output。
 
-包体是否低于 **5,000,000 字节**会写入报告，超限仍可导出。需要硬性门槛时设置 `ENFORCE_SIZE=1`。Creator 可执行文件使用 `COCOS_CREATOR` 指定；Windows／非默认安装位置需设置该值。浏览器验证依赖 Playwright 与 Chrome，可设置 `PLAYWRIGHT_MODULE`、`CHROME_PATH`。本次跨平台分支不代表 Windows 已实测。
+包体是否低于 **5,000,000 字节**会写入报告，超限仍可导出。需要硬性门槛时设置 `ENFORCE_SIZE=1`。Creator 可执行文件使用 `COCOS_CREATOR` 指定；Windows／非默认安装位置需设置该值。独立验证依赖 Playwright 与指定 Chrome for Testing，可设置 `PLAYWRIGHT_MODULE`。本次跨平台分支不代表 Windows 已实测。
 
 `npm run test:browser` 默认验证历史 `build/playable/playable_sort_fish.html`。验证指定文件时设置 `PLAYABLE_HTML`，可用 `PLAYABLE_REPORT_DIR` 指定证据目录。`npm run build`／`check:size` 保留原 Creator 插件钩子方式，日常正式导出使用 `export:playable`。
 
@@ -83,7 +98,7 @@ npm run export:playable
 | `10` | `assets/resources/levels/lv_10_f.json` | 第一玩法，28 个泡、60 条鱼、20 种鱼，顺序下落 |
 | `24` | `assets/resources/levels/lv_24_f2.json` | 最新 c2 第 24 关，60 条鱼、20 种鱼，新版后层及传送带 |
 
-第 3、24 关内容分别原样导入用户提供的最新 `lv_3_c2.json`、`lv_24_c2.json`，工程资源路径沿用 `lv_3_f2`、`lv_24_f2` 以保留 UUID 和现有引用。每关均为 60 条鱼、20 种鱼，各鱼种 3 条，不再进行编号映射。第一玩法原样导入 `LevelManifest_1_50 (1)` 的 16 份 `lv_N_c.json`；第 10 关沿用 `lv_10_f` 资源路径。导入清单与源文件摘要保存在 `tests/fixtures/gameplay1-import.json`，保留原鱼种编号和泡泡顺序。第 27 关已补入用户提供的 `/Users/liuwankun/Downloads/lv_27_c.json` 修正版（32 个泡、60 条鱼、20 种鱼）。用户源文件不修改。宿主也可在游戏启动前设置选择参数：
+第 3、24 关内容分别原样导入用户提供的最新 `lv_3_c2.json`、`lv_24_c2.json`，工程资源路径沿用 `lv_3_f2`、`lv_24_f2` 以保留 UUID 和现有引用。每关均为 60 条鱼、20 种鱼，各鱼种 3 条，不再进行编号映射。第一玩法原样导入 `LevelManifest_1_50 (1)` 的 16 份 `lv_N_c.json`；第 10 关沿用 `lv_10_f` 资源路径。导入清单与源文件摘要保存在 `tests/fixtures/gameplay1-import.json`，保留原鱼种编号和泡泡顺序。第 27 关已补入用户提供的 `lv_27_c.json` 修正版（32 个泡、60 条鱼、20 种鱼）。用户源文件不修改。宿主也可在游戏启动前设置选择参数：
 
 ```js
 window.CustomGameData = {
@@ -99,7 +114,7 @@ window.CustomGameData = {
 
 下落玩法已补充 Unity V1 的 64 方向软体轮廓、面积恢复、碰撞阻尼摆动、拖鱼临时避让，使用源工程参数，无新增图片或物理库。按用户要求取消闲置三条同类鱼的上浮/放大提示，保留点击选中反馈。`node tools/test-falling-motion-preview.cjs` 验证 GPU 轮廓、真实鼠标软接触、暂停冻结、闲置不放大及点击选中反馈；剩余渲染/中心求解差异见上述说明。
 
-选择优先级：`CustomGameData.level` 完整 JSON → `CustomGameData.levelId` → Creator 的“选择关卡”。不存在的编号显示明确错误，不自动替换成其他关卡。参数在启动时读取，修改后重新加载；局内重置仍使用本次选择的关卡。
+选择优先级：`CustomGameData.level` 完整 JSON → `CustomGameData.levelId` → 仅 Creator 预览的 `?level=N` → Creator 的“选择关卡”。宿主传错编号时明确报错；非法或重复的 URL 关号忽略。参数在启动时读取，修改后重新加载；局内重置仍使用本次选择的关卡。
 
 默认编辑 **`assets/resources/levels/lv_3_f2.json`** 可修改第 3 关。也可在游戏启动前给 `window.CustomGameData.level` 赋整个 JSON；`CustomGameData.timeLimit` 可设置较短时间上限；Creator 中选择 Canvas 的 Playable 组件，修改“关卡倒计时（秒）”也可配置，宿主参数优先。当前正式导出路径存在已知问题：后处理在 `packaging/` 找不到源场景，HTML 时间参数可能回退到 180 秒并覆盖场景值；修复及交付核验要点见 [交接手册 6.3](docs/unity-to-cocos-playable-workflow.md#63-计时规则与已知导出问题)。关卡资源随工程携带，无需访问 Unity 原目录或远程地址。使用新鱼种前需先导入对应动画资源。
 

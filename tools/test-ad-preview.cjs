@@ -1,9 +1,10 @@
 // Verify the settlement textures and browser gestures in Creator; never exports HTML.
+const { launchIsolated, previewURL } = require('./qa/environment.cjs');
 const assert = require('node:assert/strict'), fs = require('node:fs');
-let pw; try { pw = require('playwright'); } catch { pw = require('/Users/liuwankun/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'); }
 const texts = require('../assets/resources/bus-ui/texts.json');
 (async () => {
- const browser = await pw.chromium.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true});
+ const previewAddress = await previewURL();
+ const browser = await launchIsolated();
  const errors = [], results = [];
  try {
   fs.mkdirSync('temp/preview', {recursive:true});
@@ -16,7 +17,7 @@ const texts = require('../assets/resources/bus-ui/texts.json');
     window.CustomGameData = {language:'ko',levelId:3,timeLimit:60}; window.downloadCalls = 0;
     window.supermagic = () => window.downloadCalls++;
    });
-   const url = new URL(process.env.CREATOR_PREVIEW_URL || 'http://localhost:7456/');
+   const url = new URL(previewAddress);
    url.searchParams.set('lang', 'ko'); // Former URL selector must also be ignored.
    await page.goto(url.href);
    await page.waitForFunction(()=>window.cc?.director.getScene()?.getChildByName('Canvas')?.getComponent('Playable')?.readySent);

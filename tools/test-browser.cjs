@@ -1,11 +1,9 @@
 const fs = require('node:fs');
+const { launchIsolated } = require('./qa/environment.cjs');
 const path = require('node:path');
 const os = require('node:os');
 const assert = require('node:assert/strict');
 const { pathToFileURL } = require('node:url');
-let playwright;
-try { playwright = require(process.env.PLAYWRIGHT_MODULE || 'playwright'); }
-catch { playwright = require('/Users/liuwankun/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'); }
 const root = path.resolve(__dirname, '..'), html = path.resolve(process.env.PLAYABLE_HTML || path.join(root, 'build/playable/playable_sort_fish.html'));
 const bytes = fs.statSync(html).size; assert.ok(bytes > 0); if (process.env.ENFORCE_SIZE === '1') assert.ok(bytes < 5_000_000);
 const isolated = fs.mkdtempSync(path.join(os.tmpdir(), 'bubble-sort-html-'));
@@ -92,7 +90,7 @@ async function drag(t, from, to) {
 }
 async function settled(t) { await t.frame.waitForFunction(() => cc.director.getScene().getChildByName('Canvas').getComponent('Playable').session.board.stable, { timeout: 10000 }); }
 (async () => {
-    browser = await playwright.chromium.launch({ executablePath: process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--no-sandbox'] });
+    browser = await launchIsolated();
     let t = await setup({ desktop: true }); let s = await state(t);
     assert.equal(s.error, ''); assert.equal(s.total, 21); assert.equal(s.signals.ready, 1); assert.equal(s.signals.playableReady, 1);
     const artState = () => t.frame.evaluate(() => {

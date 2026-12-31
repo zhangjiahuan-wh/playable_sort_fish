@@ -1,9 +1,10 @@
+import environment from './qa/environment.cjs';
 // Focused, read-only import: writes only the guide animation and its atlas.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { TextureAtlas, FakeTexture, AtlasAttachmentLoader, SkeletonBinary, Skeleton, RegionAttachment, MeshAttachment, MixBlend, MixDirection } from '@esotericsoftware/spine-core';
-const source = process.env.UNITY_SORT_FISH_ASSETS || '/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish';
+const source = environment.unityAssets();
 const base = 'Bundles/UI/Spine/finger/Ui_Guide_Finger';
 const atlas = new TextureAtlas(fs.readFileSync(path.join(source, base + '.atlas.txt'), 'utf8'));
 for (const page of atlas.pages) page.setTexture(new FakeTexture({ width: page.width, height: page.height }));

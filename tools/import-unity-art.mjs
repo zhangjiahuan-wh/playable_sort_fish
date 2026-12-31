@@ -1,9 +1,10 @@
+import environment from './qa/environment.cjs';
 // Read-only Unity asset import. Spine 4.1 is sampled at Unity's 24 Hz idle cadence;
 // the Cocos build renders the original meshes and atlas pixels, not replacement art.
 import fs from 'node:fs';
 import path from 'node:path';
 import { TextureAtlas, FakeTexture, AtlasAttachmentLoader, SkeletonBinary, SkeletonJson, Skeleton, RegionAttachment, MeshAttachment, ClippingAttachment, SkeletonClipping, AttachmentTimeline, MixBlend, MixDirection, Color } from '@esotericsoftware/spine-core';
-const source = process.env.UNITY_SORT_FISH_ASSETS || '/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish';
+const source = environment.unityAssets();
 const target = 'assets/resources/unity';
 const levels = fs.readdirSync('assets/resources/levels').filter(name => name.endsWith('.json')).map(name => JSON.parse(fs.readFileSync('assets/resources/levels/' + name)));
 const species = new Set(levels.flatMap(level => level.positions ? level.positions.flatMap(p => p.queue.flat()) : level.bubbles.flatMap(b => [...b.fishes, ...(b.layers || []).flat()])));

@@ -1,14 +1,15 @@
 // Live Creator validation. Does not build/export HTML or import new art.
+const { launchIsolated, previewURL } = require('./qa/environment.cjs');
 const assert = require('node:assert/strict'), fs = require('node:fs');
-let pw;try{pw=require('playwright');}catch{pw=require('/Users/liuwankun/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');}
 (async()=>{
- const browser=await pw.chromium.launch({executablePath:process.env.CHROME_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true});
+ const previewAddress = await previewURL();
+ const browser = await launchIsolated();
  const errors=[];fs.mkdirSync('temp/preview',{recursive:true});
  try{
   const page=await browser.newPage({viewport:{width:600,height:1000}});
   page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
   await page.addInitScript(()=>{window.CustomGameData={levelId:10,timeLimit:60};});
-  await page.goto(process.env.CREATOR_PREVIEW_URL||'http://localhost:7456/');
+  await page.goto(previewAddress);
   await page.waitForFunction(()=>window.cc?.director.getScene()?.getChildByName('Canvas')?.getComponent('Playable')?.readySent,null,{timeout:60000});
   await page.evaluate(()=>{window.subject=cc.director.getScene().getChildByName('Canvas').getComponent('Playable');cc.profiler?.hideStats();});
   if(await page.evaluate(()=>{const r=document.querySelector('#GameCanvas').getBoundingClientRect();return r.width>r.height;}))await page.getByRole('button',{name:'Rotate',exact:true}).click();

@@ -9,6 +9,7 @@ interface Options {
     parent: Node;
     endCard: Prefab;
     levelFail: Prefab;
+    showFooter: boolean;
     active(): boolean;
     bridge(): (() => void) | undefined;
     report(name: string): void;
@@ -66,6 +67,7 @@ export class PlayableAdUI {
 `;
         const template = document.createElement('template'); template.innerHTML = hostMarkup;
         this.footer = template.content.querySelector('footer')!;
+        this.footer.hidden = !options.showFooter;
         const footerButton = this.footer.querySelector('button')!;
         footerButton.id = 'fish-download';
         footerButton.textContent = l.text('play_more'); footerButton.setAttribute('aria-label', l.text('play_more'));
@@ -124,7 +126,7 @@ export class PlayableAdUI {
         this.result.hidden = true; this.endRoot.active = false;
         this.failRoot.active = false; this.failStatus.hidden = true;
         this.logo.active = false; this.playButton.active = false;
-        this.footer.hidden = false;
+        this.footer.hidden = !this.options.showFooter;
     }
     private pop(t: number): number {
         if (t < 0) return 0;

@@ -1,8 +1,9 @@
 // Creator live preview only; never builds or exports HTML.
+const { launchIsolated, previewURL } = require('./qa/environment.cjs');
 const assert = require('node:assert/strict'), fs = require('node:fs');
-let pw; try { pw = require('playwright'); } catch { pw = require('/Users/liuwankun/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'); }
 (async()=>{
-    const browser = await pw.chromium.launch({executablePath:process.env.CHROME_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true});
+    const previewAddress = await previewURL();
+    const browser = await launchIsolated();
     const errors = [], reports = [];
     fs.mkdirSync('temp/adaptation',{recursive:true});
     try {
@@ -10,7 +11,7 @@ let pw; try { pw = require('playwright'); } catch { pw = require('/Users/liuwank
         page.on('pageerror',e=>errors.push(e.message));
         page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
         await page.addInitScript(()=>{window.CustomGameData={levelId:24};});
-        await page.goto(process.env.CREATOR_PREVIEW_URL||'http://localhost:7456/');
+        await page.goto(previewAddress);
         await page.waitForFunction(()=>{
             const c = window.cc?.director.getScene()?.getChildByName('Canvas')?.getComponent('Playable');
             return c?.readySent && c.find('board_edge') && c.session.board.fishHud && c.currentNodes.every(n=>n.ready);

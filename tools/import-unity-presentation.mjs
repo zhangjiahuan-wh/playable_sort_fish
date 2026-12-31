@@ -1,9 +1,10 @@
+import environment from './qa/environment.cjs';
 // Unity sources are read-only. Imports authored HUD geometry, particle curves and art.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { unityYaml } from './unity-yaml.mjs';
-const source=process.env.UNITY_SORT_FISH_ASSETS || '/Users/liuwankun/unity-sort-fish/SortFish/Assets/SortFish';
+const source=environment.unityAssets();
 const assetsRoot=path.resolve(source,'..'), index={};
 function scan(dir){for(const entry of fs.readdirSync(dir,{withFileTypes:true})){const f=path.join(dir,entry.name);if(entry.isDirectory())scan(f);else if(f.endsWith('.meta')){const guid=fs.readFileSync(f,'utf8').match(/^guid: (\w+)/m)?.[1];if(guid)index[guid]=f.slice(0,-5)}}}scan(assetsRoot);
 const imported=[], textures=new Map(), owners=new Map();
